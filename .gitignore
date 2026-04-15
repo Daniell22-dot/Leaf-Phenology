@@ -16,5 +16,6 @@ outputs/
 .Rbuildignore
 .Renviron
 .Rproj.user/
-.RDataTemp
+.RDataTmp
 .RhistoryTemp
+figures/
