@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>biomod2 Modeling | Kenya Leaf Fall Phenology</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>biomod2 Species Distribution Modeling</h1>
+            <p class="subtitle">Ensemble modeling with Random Forest and GLM algorithms</p>
+        </header>
+
+        <nav>
+            <a href="../index.html">Home</a>
+            <a href="overview.html">Overview</a>
+            <a href="packages.html">Packages</a>
+            <a href="data-acquisition.html">Data Acquisition</a>
+            <a href="data-preprocessing.html">Data Preprocessing</a>
+            <a href="biomod2-modeling.html">biomod2 Modeling</a>
+            <a href="phenology-analysis.html">Phenology Analysis</a>
+            <a href="future-projections.html">Future Projections</a>
+            <a href="results.html">Results</a>
+            <a href="gallery.html">Gallery</a>
+        </nav>
+
+        <main>
+            <section>
+                <h2>What is biomod2?</h2>
+                <p>biomod2 is an R package that provides a platform for ensemble forecasting of species distributions. It allows users to run multiple modeling algorithms, evaluate their performance, and combine them into ensemble predictions.</p>
+                
+                <h3>Key Features</h3>
+                <ul>
+                    <li>Supports 10+ modeling algorithms (RF, GLM, GAM, MARS, FDA, etc.)</li>
+                    <li>Handles pseudo-absence generation for presence-only data</li>
+                    <li>Provides cross-validation and evaluation metrics (TSS, ROC)</li>
+                    <li>Calculates variable importance</li>
+                    <li>Projects models to new environments (future scenarios)</li>
+                </ul>
+            </section>
+
+            <section>
+                <h2>Step 1: Formatting Data for biomod2</h2>
+                <pre><code class="language-r">library(biomod2)
+
+# Prepare presence points for the target species
+target_species <- "Vachellia_tortilis"
+presence_data <- species_occurrences %>%
+    filter(species == target_species) %>%
+    select(x, y)
+
+# Response variable (all 1s for presence)
+myResp <- rep(1, nrow(presence_data))
+
+# Coordinates
+myRespXY <- as.matrix(presence_data[, c("x", "y")])
+
+# Environmental variables (ensure they are in a format biomod2 accepts)
+# Convert SpatRaster to RasterStack if needed
+if (inherits(kenya_env_stack, "SpatRaster")) {
+    myExpl <- raster::stack(kenya_env_stack)
+} else {
+    myExpl <- kenya_env_stack
+}
+
+# Format data for biomod2
+biomod_data <- BIOMOD_FormatingData(
+    resp.var = myResp,
+    expl.var = myExpl,
+    resp.xy = myRespXY,
+    resp.name = target_species,
+    
+    # Pseudo-absence settings
+    PA.nb.rep = 3,                    # Number of pseudo-absence sets
+    PA.nb.absences = nrow(presence_data),  # Same number as presences (1:1 ratio)
+    PA.strategy = "random",           # Random selection
+    
+    # Filter points in same raster cell
+    filter.raster = TRUE
+)
+
+# Examine the formatted data
+print(biomod_data)
+
+# Access components
+cat("Species name:", biomod_data@sp.name, "\n")
+cat("Number of presence points:", length(biomod_data@data.species), "\n")
+cat("Number of environmental variables:", length(biomod_data@expl.var.names), "\n")
+cat("PA table dimensions:", dim(biomod_data@PA.table), "\n")</code></pre>
+
+            <section>
+                <h2>Step 2: Setting Modeling Options</h2>
+                <pre><code class="language-r"># Define which models to run
+models_to_run <- c('RF', 'GLM')
+
+# Set modeling options (default is usually fine for beginners)
+model_options <- BIOMOD_ModelingOptions()
+
+# For advanced users, you can customize each model
+custom_options <- BIOMOD_ModelingOptions(
+    RF = list(
+        ntree = 500,           # Number of trees in the forest
+        mtry = 2,              # Number of variables sampled at each split
+        nodesize = 5          # Minimum size of terminal nodes
+    ),
+    GLM = list(
+        type = 'quadratic',    # Include quadratic terms
+        interaction.level = 0, # No interactions
+        myFormula = NULL       # Auto-select formula
+    )
+)</code></pre>
+
+            <section>
+                <h2>Step 3: Running Models</h2>
+                <pre><code class="language-r"># Run the models
+biomod_model_out <- BIOMOD_Modeling(
+    bm.format = biomod_data,
+    modeling.id = "leaf_fall_kenya_2025",
+    
+    # Model selection
+    models = models_to_run,
+    bm.options = model_options,
+    
+    # Cross-validation settings
+    nb.rep = 3,                    # Number of cross-validation runs
+    data.split.perc = 80,          # 80% training, 20% testing
+    do.full.models = FALSE,        # Don't retrain on all data
+    
+    # Evaluation metrics
+    metric.eval = c('TSS', 'ROC'),
+    
+    # Variable importance
+    var.import = 3,                # Number of permutations
+    
+    # Other settings
+    seed.val = 123,
+    nb.cpu = 1                     # Use 1 core (increase for speed)
+)
+
+# Check which models were successfully built
+built_models <- get_built_models(biomod_model_out)
+cat("Successfully built models:", paste(built_models, collapse = ", "), "\n")</code></pre>
+
+            <section>
+                <h2>Step 4: Model Evaluation</h2>
+                <p>biomod2 provides several evaluation metrics. The most common are TSS (True Skill Statistic) and ROC/AUC.</p>
+                
+                <h3>Understanding Evaluation Metrics</h3>
+                <ul>
+                    <li><strong>TSS (True Skill Statistic)</strong>: Ranges from -1 to 1. Values above 0.5 indicate good model performance. TSS = Sensitivity + Specificity - 1</li>
+                    <li><strong>ROC/AUC (Area Under Curve)</strong>: Ranges from 0.5 to 1. Values above 0.7 indicate acceptable performance, above 0.9 excellent</li>
+                </ul>
+
+                <pre><code class="language-r"># Get evaluation scores
+model_evaluation <- get_evaluations(biomod_model_out)
+
+# View the structure
+str(model_evaluation)
+
+# Extract TSS scores for testing data
+tss_scores <- model_evaluation["TSS", "Testing.data", , ]
+
+# Display as data frame
+tss_df <- as.data.frame(tss_scores)
+tss_df$model <- rownames(tss_df)
+print(tss_df)
+
+# Calculate average performance per model
+performance_summary <- data.frame(
+    model = c("RF", "GLM"),
+    mean_TSS = c(mean(tss_scores[1, ], na.rm = TRUE),
+                 mean(tss_scores[2, ], na.rm = TRUE)),
+    sd_TSS = c(sd(tss_scores[1, ], na.rm = TRUE),
+               sd(tss_scores[2, ], na.rm = TRUE))
+)
+
+print(performance_summary)
+
+# Interpretation
+interpret_tss <- function(tss) {
+    if (tss >= 0.8) return("Excellent")
+    if (tss >= 0.6) return("Good")
+    if (tss >= 0.4) return("Fair")
+    return("Poor")
+}
+
+performance_summary$interpretation <- sapply(performance_summary$mean_TSS, interpret_tss)
+print(performance_summary)</code></pre>
+
+            <section>
+                <h2>Step 5: Variable Importance</h2>
+                <p>Variable importance shows which environmental predictors most influence the model.</p>
+                <pre><code class="language-r"># Get variable importance
+var_importance <- get_variables_importance(biomod_model_out)
+
+# Calculate mean importance across all runs
+var_imp_mean <- apply(var_importance, c(1, 2), mean, na.rm = TRUE)
+
+# Convert to data frame for easier viewing
+var_imp_df <- as.data.frame(var_imp_mean)
+var_imp_df$variable <- rownames(var_imp_df)
+
+# Reshape for plotting
+var_imp_long <- tidyr::pivot_longer(
+    var_imp_df,
+    cols = -variable,
+    names_to = "model",
+    values_to = "importance"
+)
+
+# Sort by importance
+var_imp_sorted <- var_imp_long %>%
+    group_by(variable) %>%
+    summarise(mean_imp = mean(importance, na.rm = TRUE)) %>%
+    arrange(desc(mean_imp))
+
+cat("Top 3 most important variables:\n")
+print(head(var_imp_sorted, 3))
+
+# Interpretation example
+cat("\nInterpretation:\n")
+for (i in 1:min(3, nrow(var_imp_sorted))) {
+    cat(var_imp_sorted$variable[i], ":", 
+        round(var_imp_sorted$mean_imp[i] * 100, 1), 
+        "% relative importance\n")
+}</code></pre>
+
+            <section>
+                <h2>Step 6: Ensemble Modeling</h2>
+                <p>Ensemble models combine predictions from multiple algorithms to produce more robust results.</p>
+                <pre><code class="language-r"># Create ensemble model
+biomod_ensemble <- BIOMOD_EnsembleModeling(
+    bm.mod = biomod_model_out,
+    models.chosen = built_models,
+    
+    # Ensemble building options
+    em.by = "all",                    # Use all models
+    em.algo = c("EMmean", "EMcv"),    # Mean and coefficient of variation
+    metric.select = "TSS",            # Select models based on TSS
+    metric.select.thresh = 0.5,       # Keep models with TSS > 0.5
+    var.import = 3                    # Calculate importance for ensemble
+)
+
+# Check ensemble results
+print(biomod_ensemble)
+
+# Get ensemble evaluation
+ensemble_eval <- get_evaluations(biomod_ensemble)
+print(ensemble_eval)</code></pre>
+
+            <section>
+                <h2>Step 7: Making Predictions</h2>
+                <pre><code class="language-r"># Project to current environment
+biomod_projection <- BIOMOD_Projection(
+    bm.mod = biomod_model_out,
+    proj.name = "current_distribution",
+    new.env = myExpl,
+    models.chosen = built_models,
+    metric.binary = "TSS",
+    build.clamping.mask = FALSE,
+    do.stack = TRUE
+)
+
+# Get prediction rasters
+current_predictions <- get_predictions(biomod_projection)
+
+# Ensemble prediction (mean of all models)
+if (inherits(current_predictions, "RasterStack")) {
+    ensemble_mean <- raster::mean(current_predictions, na.rm = TRUE)
+} else {
+    ensemble_mean <- terra::mean(current_predictions, na.rm = TRUE)
+}
+
+# Save predictions
+if (inherits(ensemble_mean, "RasterLayer")) {
+    raster::writeRaster(ensemble_mean, 
+                        paste0("outputs/", target_species, "_current_suitability.tif"),
+                        overwrite = TRUE)
+} else {
+    terra::writeRaster(ensemble_mean,
+                       paste0("outputs/", target_species, "_current_suitability.tif"),
+                       overwrite = TRUE)
+}
+
+cat("Predictions saved to outputs/ folder\n")</code></pre>
+
+            <section>
+                <h2>Common Issues and Solutions</h2>
+                
+                <h3>Issue: biomod2 not loading</h3>
+                <pre><code class="language-r"># Solution: Install dependencies first
+install.packages(c("raster", "sp", "parallel", "doParallel"))
+install.packages("biomod2", dependencies = TRUE)
+
+# Or use the development version
+remotes::install_github("biomodhub/biomod2")</code></pre>
+
+                <h3>Issue: Memory errors with large rasters</h3>
+                <pre><code class="language-r"># Solution: Reduce raster resolution or use chunked processing
+# Aggregate to lower resolution
+myExpl_lowres <- raster::aggregate(myExpl, fact = 2, fun = mean)
+
+# Or use terra instead of raster (more memory efficient)
+myExpl_terra <- terra::rast(myExpl)</code></pre>
+
+                <h3>Issue: Models failing to converge</h3>
+                <pre><code class="language-r"># Solution: Increase pseudo-absences or check for data issues
+# Check for presence points with identical environmental values
+duplicate_env <- duplicated(myExpl[cellFromXY(myExpl, myRespXY), ])
+if (any(duplicate_env)) {
+    cat("Warning:", sum(duplicate_env), "presence points have identical environments\n")
+}
+
+# Increase pseudo-absence ratio
+biomod_data <- BIOMOD_FormatingData(
+    # ... other arguments
+    PA.nb.absences = nrow(presence_data) * 2  # 2:1 absence:presence ratio
+)</code></pre>
+            </section>
+        </main>
+
+        <footer>
+            <p>Project completed in 2025 | R code available upon request</p>
+        </footer>
+    </div>
+    
+    <script src="../js/main.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-r.min.js"></script>
+</body>
+</html>

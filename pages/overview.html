@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Overview | Kenya Leaf Fall Phenology</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Project Overview</h1>
+            <p class="subtitle">Understanding the research framework and methodology</p>
+        </header>
+
+        <nav>
+            <a href="../index.html">Home</a>
+            <a href="overview.html">Overview</a>
+            <a href="packages.html">Packages</a>
+            <a href="data-acquisition.html">Data Acquisition</a>
+            <a href="data-preprocessing.html">Data Preprocessing</a>
+            <a href="biomod2-modeling.html">biomod2 Modeling</a>
+            <a href="phenology-analysis.html">Phenology Analysis</a>
+            <a href="future-projections.html">Future Projections</a>
+            <a href="results.html">Results</a>
+            <a href="gallery.html">Gallery</a>
+        </nav>
+
+        <main>
+            <section>
+                <h2>Research Background</h2>
+                <p>Leaf fall phenology - the timing of seasonal leaf shedding - is a critical ecological process that influences carbon cycling, nutrient dynamics, and ecosystem functioning. In tropical regions like Kenya, understanding leaf fall patterns is particularly important for:</p>
+                <ul>
+                    <li>Forest management and conservation planning</li>
+                    <li>Climate change impact assessment</li>
+                    <li>Agricultural and agroforestry systems</li>
+                    <li>Biodiversity monitoring</li>
+                </ul>
+            </section>
+
+            <section>
+                <h2>Study Area</h2>
+                <p>Kenya spans approximately 580,000 square kilometers across eastern Africa, ranging from coastal lowlands to highland plateaus. The country's diverse topography creates multiple climate zones:</p>
+                
+                <h3>Climate Zones of Kenya</h3>
+                <pre><code class="language-r"># Define Kenya boundary for analysis
+kenya_boundary <- geodata::gadm(country = "KEN", level = 0, path = "data/")
+
+# Check extent
+cat("Kenya extent:", as.character(terra::ext(kenya_boundary)))
+# Output: xmin: 33.9, xmax: 41.9, ymin: -4.7, ymax: 5.0</code></pre>
+
+                <h3>Key Forest Ecosystems</h3>
+                <ul>
+                    <li><strong>Kakamega Forest</strong>: Tropical rainforest in western Kenya</li>
+                    <li><strong>Mau Forest Complex</strong>: Largest closed-canopy forest in Kenya</li>
+                    <li><strong>Arabuko-Sokoke Forest</strong>: Coastal dry forest</li>
+                    <li><strong>Mount Kenya Forests</strong>: Montane forest ecosystems</li>
+                    <li><strong>Northern Drylands</strong>: Acacia-Commiphora woodlands</li>
+                </ul>
+            </section>
+
+            <section>
+                <h2>Research Questions</h2>
+                <ol>
+                    <li>What environmental factors drive leaf fall timing in Kenyan tree species?</li>
+                    <li>How can we model habitat suitability for deciduous species using ensemble methods?</li>
+                    <li>What is the projected impact of climate change on leaf fall patterns by 2040?</li>
+                    <li>Which areas of Kenya are most suitable for conservation of key tree species?</li>
+                </ol>
+            </section>
+
+            <section>
+                <h2>Methodology Workflow</h2>
+                <pre><code class="language-r"># Complete workflow steps
+workflow_steps <- c(
+    "1. Data Acquisition",
+    "   - Download Kenya boundary (GADM)",
+    "   - Download WorldClim bioclimatic variables",
+    "   - Download SRTM elevation data",
+    "   - Retrieve GBIF species occurrences",
+    "",
+    "2. Data Preprocessing",
+    "   - Crop and mask to Kenya extent",
+    "   - Resample rasters to common resolution",
+    "   - Clean and standardize species names",
+    "   - Generate pseudo-absence points",
+    "",
+    "3. Species Distribution Modeling",
+    "   - Format data for biomod2",
+    "   - Run Random Forest (RF) models",
+    "   - Run Generalized Linear Models (GLM)",
+    "   - Create ensemble predictions",
+    "",
+    "4. Phenology Analysis",
+    "   - Calculate leaf fall probability index",
+    "   - Create growing season index",
+    "   - Analyze seasonal patterns",
+    "",
+    "5. Future Projections",
+    "   - Generate 2040 climate scenarios",
+    "   - Project future habitat suitability",
+    "   - Assess climate change impacts",
+    "",
+    "6. Output Generation",
+    "   - Create visualization maps",
+    "   - Export GIS files",
+    "   - Generate summary reports"
+)
+
+cat(paste(workflow_steps, collapse = "\n"))</code></pre>
+            </section>
+
+            <section>
+                <h2>Key Species Analyzed</h2>
+                
+                <h3>Balanites aegyptiaca (Desert Date)</h3>
+                <p>A drought-tolerant tree found in arid and semi-arid regions. Known for its medicinal and nutritional value.</p>
+                <pre><code class="language-r"># Environmental preferences for Balanites aegyptiaca
+balanites_preferences <- list(
+    temp_min = 15,      # Minimum temperature (Celsius)
+    temp_max = 35,      # Maximum temperature (Celsius)
+    temp_opt = 25,      # Optimal temperature (Celsius)
+    precip_min = 200,   # Minimum annual precipitation (mm)
+    precip_max = 800,   # Maximum annual precipitation (mm)
+    precip_opt = 500,   # Optimal precipitation (mm)
+    elevation_max = 1500 # Maximum elevation (meters)
+)</code></pre>
+
+                <h3>Acacia tortilis (Umbrella Thorn)</h3>
+                <p>A keystone species in East African drylands, providing shade and fodder for wildlife and livestock.</p>
+                <pre><code class="language-r"># Environmental preferences for Acacia tortilis
+acacia_preferences <- list(
+    temp_min = 18,
+    temp_max = 40,
+    temp_opt = 28,
+    precip_min = 100,
+    precip_max = 600,
+    precip_opt = 300,
+    elevation_max = 2000
+)</code></pre>
+
+                <h3>Combretum molle (Velvet Bushwillow)</h3>
+                <p>A medium-sized tree found in woodland areas, preferring higher rainfall zones.</p>
+                <pre><code class="language-r"># Environmental preferences for Combretum molle
+combretum_preferences <- list(
+    temp_min = 16,
+    temp_max = 32,
+    temp_opt = 24,
+    precip_min = 400,
+    precip_max = 1200,
+    precip_opt = 800,
+    elevation_max = 2200
+)</code></pre>
+            </section>
+        </main>
+
+        <footer>
+            <p><a href="../index.html">Go back to Home</a></p>
+            <p>Project completed in 2025 | R code available upon request</p>
+        </footer>
+    </div>
+    
+    <script src="../js/main.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-r.min.js"></script>
+</body>
+</html>

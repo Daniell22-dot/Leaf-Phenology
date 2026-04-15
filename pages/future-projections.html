@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Future Projections | Kenya Leaf Fall Phenology</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Future Climate Projections</h1>
+            <p class="subtitle">Modeling habitat suitability under 2040 climate scenarios</p>
+        </header>
+
+        <nav>
+            <a href="../index.html">Home</a>
+            <a href="overview.html">Overview</a>
+            <a href="packages.html">Packages</a>
+            <a href="data-acquisition.html">Data Acquisition</a>
+            <a href="data-preprocessing.html">Data Preprocessing</a>
+            <a href="biomod2-modeling.html">biomod2 Modeling</a>
+            <a href="phenology-analysis.html">Phenology Analysis</a>
+            <a href="future-projections.html">Future Projections</a>
+            <a href="results.html">Results</a>
+            <a href="gallery.html">Gallery</a>
+        </nav>
+
+        <main>
+            <section>
+                <h2>Climate Change Scenarios</h2>
+                <p>We created three future climate scenarios for Kenya in 2040 (approximately 15-20 years from the analysis date).</p>
+                
+                <h3>Scenario Assumptions</h3>
+                <ul>
+                    <li><strong>Moderate Scenario (RCP 4.5)</strong>: Moderate emissions reduction, temperature increase of ~1.6°C</li>
+                    <li><strong>High Scenario (RCP 8.5)</strong>: High emissions, temperature increase of ~2.4°C</li>
+                    <li><strong>High Variability Scenario</strong>: Same warming as high scenario but with increased seasonal variability</li>
+                </ul>
+            </section>
+
+            <section>
+                <h2>Creating Future Climate Rasters</h2>
+                <pre><code class="language-r"># Function to generate future climate scenarios
+create_future_scenario <- function(current_stack, warming_degC, 
+                                   precip_change_pct, 
+                                   seasonality_increase = 1.0) {
+    
+    # Copy current stack
+    future_stack <- current_stack
+    
+    # Apply temperature warming
+    temp_vars <- c("bio1", "bio5", "bio6", "bio8", "bio9", "bio10", "bio11")
+    for (var in temp_vars) {
+        if (var %in% names(future_stack)) {
+            # Convert bio1 from degrees C * 10 to actual degrees
+            if (var == "bio1") {
+                future_stack[[var]] <- future_stack[[var]] + (warming_degC * 10)
+            } else {
+                future_stack[[var]] <- future_stack[[var]] + warming_degC
+            }
+        }
+    }
+    
+    # Apply precipitation changes
+    precip_vars <- c("bio12", "bio13", "bio14", "bio16", "bio17")
+    for (var in precip_vars) {
+        if (var %in% names(future_stack)) {
+            future_stack[[var]] <- future_stack[[var]] * (1 + precip_change_pct / 100)
+        }
+    }
+    
+    # Apply seasonality changes (if requested)
+    if (seasonality_increase != 1.0) {
+        if ("bio4" %in% names(future_stack)) {
+            future_stack$bio4 <- future_stack$bio4 * seasonality_increase
+        }
+        if ("bio15" %in% names(future_stack)) {
+            future_stack$bio15 <- future_stack$bio15 * seasonality_increase
+        }
+    }
+    
+    return(future_stack)
+}
+
+# Create three scenarios
+# Scenario 1: Moderate (RCP 4.5)
+moderate_2040 <- create_future_scenario(
+    current_stack = kenya_env_stack,
+    warming_degC = 1.6,
+    precip_change_pct = 5,
+    seasonality_increase = 1.0
+)
+
+# Scenario 2: High (RCP 8.5)
+high_2040 <- create_future_scenario(
+    current_stack = kenya_env_stack,
+    warming_degC = 2.4,
+    precip_change_pct = 2,
+    seasonality_increase = 1.0
+)
+
+# Scenario 3: High Variability
+high_var_2040 <- create_future_scenario(
+    current_stack = kenya_env_stack,
+    warming_degC = 2.4,
+    precip_change_pct = 2,
+    seasonality_increase = 1.15  # 15% more seasonal variation
+)
+
+# Save scenarios
+save_scenario <- function(scenario, name) {
+    terra::writeRaster(scenario, 
+                       paste0("outputs/future_scenario_", name, "_2040.tif"),
+                       overwrite = TRUE)
+}
+
+save_scenario(moderate_2040, "moderate")
+save_scenario(high_2040, "high")
+save_scenario(high_var_2040, "high_variability")
+
+cat("Future climate scenarios saved to outputs/\n")</code></pre>
+
+            <section>
+                <h2>Future Phenology Projections</h2>
+                <pre><code class="language-r"># Project phenology indices to future scenarios
+project_phenology <- function(future_stack) {
+    
+    # Recalculate phenology indices using future climate data
+    
+    # 1. Leaf Fall Probability
+    temp_season <- future_stack$bio4 / 100
+    precip_season <- future_stack$bio15
+    dry_stress <- 1 - (future_stack$bio17 / max(future_stack$bio17[], na.rm = TRUE))
+    
+    leaf_fall_future <- (temp_season / max(temp_season[], na.rm = TRUE)) * 0.3 +
+                        (precip_season / max(precip_season[], na.rm = TRUE)) * 0.4 +
+                        dry_stress * 0.3
+    
+    # 2. Growing Season Index
+    temp_celsius <- future_stack$bio1 / 10
+    temp_suit <- 1 - (abs(temp_celsius - 20) / 30)
+    temp_suit <- terra::clamp(temp_suit, 0, 1)
+    
+    precip_suit <- future_stack$bio12 / 2000
+    precip_suit <- terra::clamp(precip_suit, 0, 1)
+    
+    gsi_future <- (temp_suit * 0.5) + (precip_suit * 0.5)
+    
+    # Combine
+    future_phenology <- c(leaf_fall_future, gsi_future)
+    names(future_phenology) <- c("leaf_fall_probability", "growing_season_index")
+    
+    return(future_phenology)
+}
+
+# Calculate for each scenario
+phenology_moderate <- project_phenology(moderate_2040)
+phenology_high <- project_phenology(high_2040)
+phenology_high_var <- project_phenology(high_var_2040)
+
+# Calculate changes from current
+current_phenology <- project_phenology(kenya_env_stack)
+
+leaf_fall_change_high <- phenology_high$leaf_fall_probability - 
+                         current_phenology$leaf_fall_probability
+
+cat("Projected leaf fall probability changes under high scenario:\n")
+cat("  Mean change:", round(mean(leaf_fall_change_high[], na.rm = TRUE), 3), "\n")
+cat("  Areas with increase:", 
+    sum(leaf_fall_change_high[] > 0.1, na.rm = TRUE), "cells\n")
+cat("  Areas with decrease:", 
+    sum(leaf_fall_change_high[] < -0.1, na.rm = TRUE), "cells\n")</code></pre>
+
+            <section>
+                <h2>Future Species Suitability</h2>
+                <pre><code class="language-r"># Project species distribution models to future climates
+project_species_suitability <- function(species_preferences, future_stack) {
+    
+    suitability_results <- list()
+    
+    for (species in names(species_preferences)) {
+        pref <- species_preferences[[species]]
+        
+        # Temperature suitability
+        temp_celsius <- future_stack$bio1 / 10
+        temp_suit <- 1 - (abs(temp_celsius - pref$temp_opt) / 
+                         (pref$temp_max - pref$temp_min))
+        temp_suit <- terra::clamp(temp_suit, 0, 1)
+        
+        # Precipitation suitability
+        precip_suit <- 1 - (abs(future_stack$bio12 - pref$precip_opt) / 
+                           (pref$precip_max - pref$precip_min))
+        precip_suit <- terra::clamp(precip_suit, 0, 1)
+        
+        # Elevation suitability (unchanged in future)
+        if ("elevation" %in% names(future_stack)) {
+            elev_suit <- 1 - (abs(future_stack$elevation - pref$elevation_opt) /
+                             (pref$elevation_max - pref$elevation_min))
+            elev_suit <- terra::clamp(elev_suit, 0, 1)
+        } else {
+            elev_suit <- 1
+        }
+        
+        # Combined suitability
+        suitability <- (temp_suit * 0.4) + (precip_suit * 0.4) + (elev_suit * 0.2)
+        names(suitability) <- paste0("suitability_", gsub(" ", "_", species))
+        
+        suitability_results[[species]] <- suitability
+    }
+    
+    return(suitability_results)
+}
+
+# Define species preferences (from earlier analysis)
+species_preferences <- list(
+    Balanites_aegyptiaca = list(
+        temp_opt = 25, temp_min = 15, temp_max = 35,
+        precip_opt = 500, precip_min = 200, precip_max = 800,
+        elevation_opt = 750, elevation_min = 0, elevation_max = 1500
+    ),
+    Acacia_tortilis = list(
+        temp_opt = 28, temp_min = 18, temp_max = 40,
+        precip_opt = 300, precip_min = 100, precip_max = 600,
+        elevation_opt = 1000, elevation_min = 0, elevation_max = 2000
+    ),
+    Combretum_molle = list(
+        temp_opt = 24, temp_min = 16, temp_max = 32,
+        precip_opt = 800, precip_min = 400, precip_max = 1200,
+        elevation_opt = 1350, elevation_min = 500, elevation_max = 2200
+    )
+)
+
+# Project for high scenario
+future_suitability_high <- project_species_suitability(species_preferences, high_2040)
+
+# Calculate change for Balanites (drought-tolerant species)
+current_suitability_balanites <- project_species_suitability(
+    list(Balanites_aegyptiaca = species_preferences$Balanites_aegyptiaca),
+    kenya_env_stack
+)[[1]]
+
+suitability_change <- future_suitability_high$Balanites_aegyptiaca - 
+                      current_suitability_balanites
+
+cat("Balanites aegyptiaca suitability change by 2040:\n")
+cat("  Areas gaining suitability:", 
+    sum(suitability_change[] > 0.1, na.rm = TRUE), "cells\n")
+cat("  Areas losing suitability:", 
+    sum(suitability_change[] < -0.1, na.rm = TRUE), "cells\n")</code></pre>
+
+            <section>
+                <h2>Climate Refugia Analysis</h2>
+                <p>Identifying areas where suitable habitat is projected to persist under climate change.</p>
+                <pre><code class="language-r">identify_climate_refugia <- function(current_suitability, future_suitability, 
+                                       threshold = 0.5) {
+    
+    # Areas currently suitable
+    current_suitable <- current_suitability >= threshold
+    
+    # Areas that remain suitable in the future
+    future_suitable <- future_suitability >= threshold
+    
+    # Refugia = suitable now AND suitable in future
+    refugia <- current_suitable & future_suitable
+    
+    # Areas of loss = suitable now but not in future
+    loss_areas <- current_suitable & !future_suitable
+    
+    # Areas of gain = not suitable now but suitable in future
+    gain_areas <- !current_suitable & future_suitable
+    
+    # Calculate area (approximate)
+    cell_area_km2 <- (0.00833333^2) * 111^2  # ~0.86 km2 per cell at equator
+    
+    refugia_area <- sum(refugia[], na.rm = TRUE) * cell_area_km2
+    loss_area <- sum(loss_areas[], na.rm = TRUE) * cell_area_km2
+    gain_area <- sum(gain_areas[], na.rm = TRUE) * cell_area_km2
+    
+    results <- data.frame(
+        category = c("Refugia", "Loss", "Gain", "Never Suitable"),
+        area_km2 = c(refugia_area, loss_area, gain_area, NA),
+        percent_of_kenya = c(
+            refugia_area / 580000 * 100,
+            loss_area / 580000 * 100,
+            gain_area / 580000 * 100,
+            NA
+        )
+    )
+    
+    return(results)
+}
+
+# Analyze for each species
+refugia_results <- list()
+for (species in names(future_suitability_high)) {
+    current_suit <- project_species_suitability(
+        list(temp = species_preferences[[species]]),
+        kenya_env_stack
+    )[[1]]
+    
+    future_suit <- future_suitability_high[[species]]
+    
+    refugia_results[[species]] <- identify_climate_refugia(current_suit, future_suit)
+}
+
+# Print results
+for (species in names(refugia_results)) {
+    cat("\n", species, ":\n", sep = "")
+    print(refugia_results[[species]])
+}</code></pre>
+
+            <section>
+                <h2>Conservation Priority Index</h2>
+                <pre><code class="language-r"># Combine multiple metrics to identify priority conservation areas
+calculate_conservation_priority <- function(current_suitability, 
+                                            future_suitability,
+                                            deciduousness,
+                                            biodiversity_value = 1) {
+    
+    # Components
+    current_value <- current_suitability
+    future_persistence <- future_suitability
+    
+    # Climate stability (1 - absolute change)
+    climate_stability <- 1 - abs(future_suitability - current_suitability)
+    
+    # Phenological value (higher deciduousness = more unique)
+    phenology_value <- deciduousness
+    
+    # Weighted combination
+    priority <- (current_value * 0.3) +
+                (future_persistence * 0.3) +
+                (climate_stability * 0.2) +
+                (phenology_value * 0.2)
+    
+    names(priority) <- "conservation_priority"
+    return(priority)
+}
+
+# Calculate for Balanites (example)
+conservation_priority <- calculate_conservation_priority(
+    current_suitability_balanites,
+    future_suitability_high$Balanites_aegyptiaca,
+    deciduousness_index
+)
+
+# Identify top priority areas (top 10%)
+priority_threshold <- quantile(conservation_priority[], 0.9, na.rm = TRUE)
+high_priority_areas <- conservation_priority >= priority_threshold
+
+cat("High priority conservation areas identified:\n")
+cat("  Threshold value:", round(priority_threshold, 3), "\n")
+cat("  Number of high priority cells:", sum(high_priority_areas[], na.rm = TRUE), "\n")
+
+# Save priority map
+terra::writeRaster(conservation_priority, "outputs/conservation_priority_map.tif", 
+                   overwrite = TRUE)</code></pre>
+
+            <section>
+                <h2>Uncertainty Assessment</h2>
+                <pre><code class="language-r"># Quantify uncertainty across scenarios
+assess_uncertainty <- function(scenario_list, species_preferences) {
+    
+    # Calculate suitability for each scenario
+    all_predictions <- list()
+    
+    for (scenario_name in names(scenario_list)) {
+        future_stack <- scenario_list[[scenario_name]]
+        
+        suitability <- project_species_suitability(species_preferences, future_stack)
+        all_predictions[[scenario_name]] <- suitability
+    }
+    
+    # Calculate coefficient of variation across scenarios for first species
+    species_name <- names(species_preferences)[1]
+    
+    # Stack predictions from all scenarios
+    prediction_stack <- terra::rast(lapply(all_predictions, function(x) x[[species_name]]))
+    
+    # Calculate mean and standard deviation
+    mean_prediction <- terra::app(prediction_stack, fun = mean, na.rm = TRUE)
+    sd_prediction <- terra::app(prediction_stack, fun = sd, na.rm = TRUE)
+    cv_prediction <- sd_prediction / mean_prediction  # Coefficient of variation
+    
+    cat("Uncertainty assessment for", species_name, ":\n")
+    cat("  Mean CV across Kenya:", round(mean(cv_prediction[], na.rm = TRUE), 3), "\n")
+    cat("  Areas with high uncertainty (CV > 0.2):", 
+        sum(cv_prediction[] > 0.2, na.rm = TRUE), "cells\n")
+    
+    return(list(mean = mean_prediction, sd = sd_prediction, cv = cv_prediction))
+}
+
+# Collect scenarios
+all_scenarios <- list(
+    moderate = moderate_2040,
+    high = high_2040,
+    high_variability = high_var_2040
+)
+
+uncertainty_results <- assess_uncertainty(all_scenarios, species_preferences)</code></pre>
+            </section>
+        </main>
+
+        <footer>
+            <p><a href="../index.html">Go back to Home</a></p>
+            <p>Project completed in 2025 | R code available upon request</p>
+        </footer>
+    </div>
+    
+    <script src="../js/main.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-r.min.js"></script>
+</body>
+</html>

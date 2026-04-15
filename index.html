@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kenya Leaf Fall Phenology | Species Distribution Modeling</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Kenya Leaf Fall Phenology</h1>
+            <p class="subtitle">Spatiotemporal Modeling of Leaf Fall Timing in Kenyan Forests</p>
+            <p class="author">Daniel Manyasa | 2025</p>
+        </header>
+
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="pages/overview.html">Overview</a>
+            <a href="pages/packages.html">Packages</a>
+            <a href="pages/data-acquisition.html">Data Acquisition</a>
+            <a href="pages/data-preprocessing.html">Data Preprocessing</a>
+            <a href="pages/biomod2-modeling.html">biomod2 Modeling</a>
+            <a href="pages/phenology-analysis.html">Phenology Analysis</a>
+            <a href="pages/future-projections.html">Future Projections</a>
+            <a href="pages/rf-glm.html">RF and GLM Models</a>
+            <a href="pages/results.html">Results</a>
+            <a href="pages/gallery.html">Gallery</a>
+        </nav>
+
+        <main>
+            <section>
+                <h2>Project Overview</h2>
+                <p>This project performs species distribution modeling for leaf fall timing across Kenyan forests using biomod2 ensemble approaches. The analysis integrates environmental data, species occurrence records, and climate projections to understand vegetation phenology patterns.</p>
+                
+                <h3>Key Objectives</h3>
+                <ul>
+                    <li>Model habitat suitability for deciduous tree species in Kenya</li>
+                    <li>Analyze environmental drivers of leaf fall timing</li>
+                    <li>Project future changes under climate scenarios</li>
+                    <li>Create reproducible R workflows for ecological modeling</li>
+                </ul>
+
+                <h3>Quick Start</h3>
+                <pre><code class="language-r"># Clone the analysis structure
+rm(list = ls())
+gc()
+
+# install any package if not already installed
+packages <- c("biomod2", "terra", "sf", "dplyr", "ggplot2", "raster", "sp", "gbm", "geodata", "rgbif", "rgdal")
+installed_packages <- rownames(installed.packages())
+new_packages <- packages[!(packages %in% installed_packages)]
+if(length(new_packages) > 0) {
+  install.packages(new_packages)
+}
+
+
+# Load required packages
+library(biomod2)
+library(terra)
+library(sf)
+library(dplyr)
+library(ggplot2)
+library(raster)
+library(sp)
+library(gbm)    
+library(geodata)
+library(rgbif)
+library(rgdal)
+
+# Set seed for reproducibility
+set.seed(123)</code></pre>
+            </section>
+
+            <section>
+                <h2>Project Outputs</h2>
+                <div class="output-grid">
+                    <div class="output-card">
+                        <h3>Species Occurrence Maps</h3>
+                        <p>Distribution of tree species across Kenya from GBIF data</p>
+                    </div>
+                    <div class="output-card">
+                        <h3>Habitat Suitability</h3>
+                        <p>Ensemble predictions from RF and GLM models</p>
+                    </div>
+                    <div class="output-card">
+                        <h3>Phenology Indices</h3>
+                        <p>Leaf fall probability and growing season indices</p>
+                    </div>
+                    <div class="output-card">
+                        <h3>Future Projections</h3>
+                        <p>2040 climate scenarios and species responses</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <!-------Go back-->
+            <p><a href="pages/index.html">Go back to Home</a></p>
+            <p>Project completed in 2025 | R code available upon request</p>
+        </footer>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-r.min.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

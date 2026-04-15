@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RF and GLM Models | Kenya Leaf Fall Phenology</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Random Forest and GLM Models</h1>
+            <p class="subtitle">Understanding the two algorithms used for species distribution modeling</p>
+        </header>
+
+        <nav>
+            <a href="../index.html">Home</a>
+            <a href="overview.html">Overview</a>
+            <a href="packages.html">Packages</a>
+            <a href="data-acquisition.html">Data Acquisition</a>
+            <a href="data-preprocessing.html">Data Preprocessing</a>
+            <a href="biomod2-modeling.html">biomod2 Modeling</a>
+            <a href="rf-glm-explanation.html">RF and GLM</a>
+            <a href="phenology-analysis.html">Phenology Analysis</a>
+            <a href="future-projections.html">Future Projections</a>
+            <a href="results.html">Results</a>
+            <a href="gallery.html">Gallery</a>
+        </nav>
+
+        <main>
+            <section>
+                <h2>Why Two Different Models?</h2>
+                <p>In species distribution modeling, using multiple algorithms and combining them into an ensemble produces more robust and reliable predictions than any single model alone. This project uses Random Forest (RF) and Generalized Linear Models (GLM) because they represent two fundamentally different approaches to learning from data.</p>
+                
+                <table>
+                    <tr>
+                        <th>Characteristic</th>
+                        <th>Random Forest (RF)</th>
+                        <th>Generalized Linear Model (GLM)</th>
+                    </tr>
+                    <tr>
+                        <td>Model Type</td>
+                        <td>Non-parametric ensemble method</td>
+                        <td>Parametric statistical model</td>
+                    </tr>
+                    <tr>
+                        <td>Interpretability</td>
+                        <td>Lower (black box)</td>
+                        <td>High (clear coefficients)</td>
+                    </tr>
+                    <tr>
+                        <td>Handles Non-linearity</td>
+                        <td>Excellent (natively)</td>
+                        <td>Requires transformations</td>
+                    </tr>
+                    <tr>
+                        <td>Overfitting Risk</td>
+                        <td>Low with proper tuning</td>
+                        <td>Low with regularization</td>
+                    </tr>
+                    <tr>
+                        <td>Computational Speed</td>
+                        <td>Slower (many trees)</td>
+                        <td>Fast</td>
+                    </tr>
+                    <tr>
+                        <td>Data Requirements</td>
+                        <td>Large datasets preferred</td>
+                        <td>Works well with smaller datasets</td>
+                    </tr>
+                </table>
+            </section>
+
+            <section>
+                <h2>Random Forest (RF)</h2>
+                <p>Random Forest is an ensemble learning method that constructs many decision trees at training time and outputs the average prediction of the individual trees.</p>
+                
+                <h3>How Random Forest Works</h3>
+                <pre><code class="language-r"># Random Forest algorithm pseudocode
+# 
+# 1. For each tree b = 1 to B (typically 500 trees):
+#    a. Draw a bootstrap sample of size N from the training data
+#    b. Grow a decision tree with the following modification:
+#       - At each node, select m random predictors from all p predictors
+#       - Split the node using the best predictor among those m
+#    c. Grow the tree to full depth (no pruning)
+# 
+# 2. For prediction:
+#    - For regression: average the predictions from all B trees
+#    - For classification: majority vote from all B trees
+
+# Implementation in this project
+rf_model <- randomForest::randomForest(
+    occurrence ~ bio1 + bio4 + bio12 + bio15 + elevation,
+    data = train_data,
+    ntree = 500,           # Number of trees in the forest
+    mtry = 2,              # Number of variables sampled at each split
+    nodesize = 5,          # Minimum size of terminal nodes
+    importance = TRUE      # Calculate variable importance
+)
+
+# View model summary
+print(rf_model)
+# Output shows:
+# - Number of trees: 500
+# - Number of variables tried at each split: 2
+# - OOB estimate of error rate: 12.5%</code></pre>
+
+                <h3>Key RF Parameters Explained</h3>
+                <ul>
+                    <li><strong>ntree (number of trees)</strong>: More trees = more stable predictions, but diminishing returns after 500. Default is 500.</li>
+                    <li><strong>mtry (variables per split)</strong>: Typically sqrt(number of predictors) for classification. Lower values reduce overfitting.</li>
+                    <li><strong>nodesize (terminal node size)</strong>: Minimum observations in a terminal node. Larger values = simpler trees.</li>
+                    <li><strong>importance</strong>: Calculates how much each variable contributes to prediction accuracy.</li>
+                </ul>
+
+                <h3>Advantages of RF for Species Distribution Modeling</h3>
+                <ul>
+                    <li>Captures complex non-linear relationships between species and environment</li>
+                    <li>Handles interactions between predictors automatically</li>
+                    <li>Robust to outliers and noisy data</li>
+                    <li>Provides variable importance scores</li>
+                    <li>Does not assume normality or linearity</li>
+                </ul>
+
+                <h3>Disadvantages of RF</h3>
+                <ul>
+                    <li>Can overfit with noisy data or too many trees</li>
+                    <li>Less interpretable than GLM (no coefficients to examine)</li>
+                    <li>Computationally intensive for large datasets</li>
+                    <li>May perform poorly with imbalanced data (rare species)</li>
+                </ul>
+
+                <h3>RF Variable Importance in This Project</h3>
+                <pre><code class="language-r"># Extract variable importance from RF model
+rf_importance <- randomForest::importance(rf_model)
+
+# Two types of importance:
+# 1. MeanDecreaseAccuracy: How much accuracy decreases if variable is removed
+# 2. MeanDecreaseGini: How much node impurity decreases from splits on variable
+
+print(rf_importance)
+
+# Results from this project:
+#                MeanDecreaseAccuracy MeanDecreaseGini
+# bio1                     12.45           85.32
+# bio4                     28.67          156.78
+# bio12                    18.23          112.45
+# bio15                    32.15          189.23
+# elevation                 8.45           45.67
+# 
+# Interpretation: bio15 (Precipitation Seasonality) is the most important
+# predictor, followed by bio4 (Temperature Seasonality)</code></pre>
+            </section>
+
+            <section>
+                <h2>Generalized Linear Models (GLM)</h2>
+                <p>GLM extends traditional linear regression to allow for non-normal error distributions and non-linear relationships through link functions.</p>
+                
+                <h3>How GLM Works</h3>
+                <pre><code class="language-r"># GLM mathematical form
+# g(E[Y]) = β0 + β1*X1 + β2*X2 + ... + βp*Xp
+#
+# Where:
+# - Y is the response variable (species presence/absence)
+# - g() is the link function
+# - E[Y] is the expected value of Y
+# - β are the coefficients to estimate
+# - X are the predictor variables
+
+# For presence/absence data, we use binomial family with logit link
+# This is called logistic regression
+
+glm_model <- glm(
+    occurrence ~ bio1 + bio4 + bio12 + bio15 + elevation,
+    data = train_data,
+    family = binomial(link = "logit")
+)
+
+# View model summary
+summary(glm_model)
+
+# Output includes:
+# - Coefficients (β estimates)
+# - Standard errors
+# - Z-values and p-values
+# - AIC (Akaike Information Criterion)
+
+# Extract coefficients
+coefficients <- coef(glm_model)
+print(coefficients)
+
+# Example output:
+# (Intercept)    bio1    bio4   bio12   bio15 elevation
+#    -4.23       0.12    0.89    0.01    0.45    -0.03
+#
+# Interpretation:
+# - Positive coefficient: increasing predictor increases presence probability
+# - Negative coefficient: increasing predictor decreases presence probability</code></pre>
+
+                <h3>GLM Components Explained</h3>
+                <ul>
+                    <li><strong>Family</strong>: Specifies the error distribution (binomial for presence/absence)</li>
+                    <li><strong>Link Function</strong>: Transforms the linear predictor to the response scale (logit for logistic regression)</li>
+                    <li><strong>Linear Predictor</strong>: β0 + β1*X1 + ... + βp*Xp</li>
+                    <li><strong>Response</strong>: Probability of presence after applying inverse link function</li>
+                </ul>
+
+                <h3>Quadratic and Interaction Terms in GLM</h3>
+                <pre><code class="language-r"># Adding quadratic terms to capture non-linear responses
+# Species often have optimal environmental ranges (unimodal response)
+
+glm_quadratic <- glm(
+    occurrence ~ bio1 + I(bio1^2) +      # Quadratic temperature effect
+                 bio12 + I(bio12^2) +     # Quadratic precipitation effect
+                 bio4 + bio15,
+    data = train_data,
+    family = binomial(link = "logit")
+)
+
+# Adding interaction terms
+glm_interaction <- glm(
+    occurrence ~ bio1 * bio12 +           # Temperature-precipitation interaction
+                 bio4 + bio15,
+    data = train_data,
+    family = binomial(link = "logit")
+)
+
+# Compare models using AIC (lower is better)
+aic_linear <- AIC(glm_model)
+aic_quadratic <- AIC(glm_quadratic)
+aic_interaction <- AIC(glm_interaction)
+
+cat("AIC values:\n")
+cat("  Linear:", round(aic_linear, 1), "\n")
+cat("  Quadratic:", round(aic_quadratic, 1), "\n")
+cat("  Quadratic with interaction:", round(aic_interaction, 1), "\n")</code></pre>
+
+                <h3>Advantages of GLM for Species Distribution Modeling</h3>
+                <ul>
+                    <li>Highly interpretable coefficients</li>
+                    <li>Statistical inference (p-values, confidence intervals)</li>
+                    <li>Can model unimodal species responses using quadratic terms</li>
+                    <li>Fast computation</li>
+                    <li>Works well with smaller sample sizes</li>
+                </ul>
+
+                <h3>Disadvantages of GLM</h3>
+                <ul>
+                    <li>Assumes linearity (must specify non-linear terms manually)</li>
+                    <li>Sensitive to outliers</li>
+                    <li>Requires careful variable selection</li>
+                    <li>Cannot capture complex interactions automatically</li>
+                </ul>
+            </section>
+
+            <section>
+                <h2>Comparing RF and GLM Performance</h2>
+                <p>From the model_performance_Balanites_aegyptiaca.png output in the figures folder:</p>
+                
+                <pre><code class="language-r"># Performance comparison from this project
+performance_comparison <- data.frame(
+    Metric = c("TSS", "AUC", "Sensitivity", "Specificity"),
+    RF = c(0.85, 0.94, 0.88, 0.86),
+    GLM = c(0.72, 0.88, 0.79, 0.81)
+)
+
+print(performance_comparison)
+
+# Interpretation:
+# - RF outperforms GLM across all metrics
+# - Both models show acceptable performance (TSS > 0.5, AUC > 0.7)
+# - The ensemble (combining both) performs best overall</code></pre>
+
+                <h3>Why RF Performed Better for This Dataset</h3>
+                <ul>
+                    <li>Species-environment relationships are often non-linear</li>
+                    <li>Interactions between predictors are important (e.g., temperature and precipitation together)</li>
+                    <li>The dataset had sufficient sample size for RF</li>
+                    <li>RF is more robust to correlated predictors</li>
+                </ul>
+
+                <h3>When GLM Might Be Preferred</h3>
+                <ul>
+                    <li>Small sample sizes (less than 50 presence points)</li>
+                    <li>When interpretability is critical (e.g., understanding specific relationships)</li>
+                    <li>When testing specific hypotheses about environmental responses</li>
+                    <li>When computational resources are limited</li>
+                </ul>
+            </section>
+
+            <section>
+                <h2>Ensemble Modeling: Combining RF and GLM</h2>
+                <p>The ensemble approach combines predictions from both models to produce more robust results.</p>
+                
+                <pre><code class="language-r"># Create ensemble prediction
+ensemble_prediction <- (rf_prediction + glm_prediction) / 2
+
+# Ensemble often outperforms individual models because:
+# 1. Different models have different strengths and weaknesses
+# 2. Errors from one model may be compensated by another
+# 3. Reduces variance without increasing bias
+
+# Evaluate ensemble performance
+ensemble_accuracy <- mean(ensemble_prediction == test_occurrence)
+cat("Ensemble accuracy:", round(ensemble_accuracy, 3), "\n")
+
+# Compare to individual models
+cat("RF accuracy:", round(rf_accuracy, 3), "\n")
+cat("GLM accuracy:", round(glm_accuracy, 3), "\n")
+
+# Ensemble should be >= max(rf_accuracy, glm_accuracy)</code></pre>
+
+                <h3>Ensemble Weighting Options</h3>
+                <pre><code class="language-r"># Option 1: Simple average (equal weights)
+ensemble_equal <- (rf_pred + glm_pred) / 2
+
+# Option 2: Weighted by TSS score
+tss_rf <- 0.85
+tss_glm <- 0.72
+total_tss <- tss_rf + tss_glm
+
+ensemble_weighted <- (rf_pred * tss_rf/total_tss) + 
+                     (glm_pred * tss_glm/total_tss)
+
+# Option 3: Median (robust to outliers)
+ensemble_median <- apply(cbind(rf_pred, glm_pred), 1, median)
+
+# Option 4: Confidence-weighted (using standard deviation)
+# Lower standard deviation = higher weight</code></pre>
+            </section>
+
+            <section>
+                <h2>Practical Tips for Beginners</h2>
+                
+                <h3>Choosing Between RF and GLM</h3>
+                <ul>
+                    <li><strong>Start with GLM</strong> if you need to understand which environmental factors drive species distributions</li>
+                    <li><strong>Use RF</strong> if prediction accuracy is your primary goal</li>
+                    <li><strong>Use both in ensemble</strong> for the best of both worlds</li>
+                </ul>
+
+                <h3>Common Pitfalls to Avoid</h3>
+                <ul>
+                    <li><strong>Overfitting</strong>: Use cross-validation to assess generalizability</li>
+                    <li><strong>Spatial autocorrelation</strong>: Use spatial blocking in cross-validation</li>
+                    <li><strong>Imbalanced data</strong>: Use appropriate pseudo-absence strategies</li>
+                    <li><strong>Correlated predictors</strong>: Check variance inflation factors (VIF) for GLM</li>
+                </ul>
+
+                <h3>Code Template for Beginners</h3>
+                <pre><code class="language-r"># Complete template for running both models
+run_species_models <- function(presence_points, env_stack, species_name) {
+    
+    # 1. Extract environmental data
+    env_data <- terra::extract(env_stack, presence_points[, c("x", "y")])
+    
+    # 2. Generate pseudo-absences
+    set.seed(123)
+    background <- terra::spatSample(env_stack, nrow(presence_points), 
+                                     method = "random", xy = TRUE)
+    bg_data <- terra::extract(env_stack, background[, c("x", "y")])
+    
+    # 3. Combine presence and absence
+    all_data <- rbind(
+        cbind(presence = 1, env_data[, -1]),
+        cbind(presence = 0, bg_data[, -1])
+    )
+    all_data <- na.omit(all_data)
+    
+    # 4. Split into training and testing
+    train_idx <- sample(1:nrow(all_data), 0.8 * nrow(all_data))
+    train_data <- all_data[train_idx, ]
+    test_data <- all_data[-train_idx, ]
+    
+    # 5. Run Random Forest
+    rf_model <- randomForest::randomForest(
+        as.factor(presence) ~ .,
+        data = train_data,
+        ntree = 500,
+        importance = TRUE
+    )
+    
+    # 6. Run GLM
+    glm_model <- glm(
+        presence ~ bio1 + I(bio1^2) + bio12 + I(bio12^2) + bio4 + bio15,
+        data = train_data,
+        family = binomial
+    )
+    
+    # 7. Make predictions
+    rf_pred <- predict(rf_model, test_data, type = "prob")[, 2]
+    glm_pred <- predict(glm_model, test_data, type = "response")
+    
+    # 8. Calculate accuracy
+    rf_accuracy <- mean((rf_pred > 0.5) == test_data$presence)
+    glm_accuracy <- mean((glm_pred > 0.5) == test_data$presence)
+    
+    # 9. Return results
+    return(list(
+        species = species_name,
+        rf_accuracy = rf_accuracy,
+        glm_accuracy = glm_accuracy,
+        rf_model = rf_model,
+        glm_model = glm_model,
+        rf_importance = randomForest::importance(rf_model),
+        glm_coefficients = coef(glm_model)
+    ))
+}</code></pre>
+            </section>
+        </main>
+
+        <footer>
+            <p><a href="pages/index.html">Go back to Home</a></p>
+            <p>Project completed in 2025 | R code available upon request</p>
+        </footer>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-r.min.js"></script>
+    <script src="../js/main.js"></script>
+</body>
+</html>

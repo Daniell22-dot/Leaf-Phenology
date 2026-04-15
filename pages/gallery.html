@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Output Gallery | Kenya Leaf Fall Phenology</title>
+    <link rel="stylesheet" href="../css/r-theme.css">
+    <style>
+        .gallery-item {
+            margin: 40px 0;
+            border: 1px solid #ddd;
+            padding: 20px;
+            background: #fafafa;
+        }
+        .gallery-item h3 {
+            margin-top: 0;
+            color: #2c3e50;
+        }
+        .gallery-item img {
+            max-width: 100%;
+            height: auto;
+            border: 1px solid #ccc;
+            margin: 15px 0;
+        }
+        .image-description {
+            margin-top: 15px;
+            line-height: 1.6;
+        }
+        .image-description p {
+            margin: 10px 0;
+        }
+        .image-description ul {
+            margin: 10px 0 10px 20px;
+        }
+        .interpretation {
+            background: #f0f0f0;
+            padding: 10px 15px;
+            margin-top: 15px;
+            border-left: 4px solid #2c3e50;
+        }
+        .section-divider {
+            margin: 50px 0 30px 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #2c3e50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Output Gallery</h1>
+            <p class="subtitle">Visualizations from the Kenya Leaf Fall Phenology analysis with explanations</p>
+        </header>
+
+        <nav>
+            <a href="../index.html">Home</a>
+            <a href="overview.html">Overview</a>
+            <a href="packages.html">Packages</a>
+            <a href="data-acquisition.html">Data Acquisition</a>
+            <a href="data-preprocessing.html">Data Preprocessing</a>
+            <a href="biomod2-modeling.html">biomod2 Modeling</a>
+            <a href="rf-glm-explanation.html">RF and GLM</a>
+            <a href="phenology-analysis.html">Phenology Analysis</a>
+            <a href="future-projections.html">Future Projections</a>
+            <a href="results.html">Results</a>
+            <a href="gallery.html">Gallery</a>
+        </nav>
+
+        <main>
+            <h2>Species Occurrence Maps</h2>
+            <p>These maps show the distribution of tree species occurrence records across Kenya, downloaded from GBIF (Global Biodiversity Information Facility).</p>
+
+            <div class="gallery-item">
+                <h3>Kenya Species Occurrence Map</h3>
+                <img src="../figures/kenya_species_occurrence_map.png" alt="Species occurrence map of Kenya">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Distribution of tree species occurrence records across Kenya. Each point represents a recorded observation of a tree species from GBIF database.</p>
+                    <p><strong>Key observations:</strong> Records are concentrated in central and western Kenya, with fewer records in northern arid regions. This reflects both actual species distributions and sampling bias (more accessible areas have more records).</p>
+                    <div class="interpretation">
+                        <strong>Interpretation for beginners:</strong> The map shows where trees have been observed and recorded. Dense clusters indicate areas with good sampling coverage (near Nairobi, Lake Victoria, Mount Kenya). Sparse areas may represent true low tree density or under-sampling.
+                    </div>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Enhanced Species Occurrence Map</h3>
+                <img src="../figures/kenya_species_occurrence_enhanced.png" alt="Enhanced species occurrence map">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> An improved version of the occurrence map with standardized species names and better visual styling. Taxonomic synonyms have been grouped (e.g., different Acacia species names consolidated).</p>
+                    <p><strong>Why enhanced:</strong> Raw GBIF data contains multiple names for the same species (e.g., Acacia tortilis and Vachellia tortilis). This map standardizes names for accurate species representation.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Species Density Map</h3>
+                <img src="../figures/kenya_species_density_map.png" alt="Species density overlay map">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> A density overlay (contours) showing concentration of occurrence records. Red/yellow areas have high record density, blue areas have low density.</p>
+                    <p><strong>Key observations:</strong> Highest density around Nairobi, Nakuru, and Kisumu regions. These are areas with good road access and research institutions.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Species Richness Map</h3>
+                <img src="../figures/kenya_species_richness_map.png" alt="Species richness map">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Number of different species found in each grid cell. Larger circles indicate higher species diversity.</p>
+                    <p><strong>Key observations:</strong> Highest species richness in central highlands and Kakamega forest region. Lowest in northern arid lands.</p>
+                    <div class="interpretation">
+                        <strong>Ecological significance:</strong> Richness patterns reflect environmental gradients - high rainfall areas support more tree species; arid areas support fewer but specially adapted species.
+                    </div>
+                </div>
+            </div>
+
+            <h2 class="section-divider">Environmental Variables</h2>
+            <p>These maps show the environmental predictors used in the species distribution models.</p>
+
+            <div class="gallery-item">
+                <h3>Kenya Temperature Map</h3>
+                <img src="../figures/kenya_temperature.png" alt="Mean annual temperature map">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Mean annual temperature distribution across Kenya (bio1 variable from WorldClim).</p>
+                    <p><strong>Pattern:</strong> Coolest temperatures on Mount Kenya and the Aberdares (below 10°C). Warmest temperatures in northern and coastal lowlands (above 28°C).</p>
+                    <div class="interpretation">
+                        <strong>Relevance to leaf fall:</strong> Temperature seasonality influences when trees drop leaves. Cooler highland areas have less seasonal variation, resulting in different phenology patterns than warmer lowlands.
+                    </div>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Kenya Precipitation Map</h3>
+                <img src="../figures/kenya_precipitation.png" alt="Annual precipitation map">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Annual precipitation (bio12) in millimeters per year.</p>
+                    <p><strong>Pattern:</strong> Highest rainfall in western Kenya (Lake Victoria region, Kakamega forest) exceeding 2000 mm/year. Lowest rainfall in northern Kenya (Chalbi Desert, Turkana) below 200 mm/year.</p>
+                    <div class="interpretation">
+                        <strong>Relevance to leaf fall:</strong> Precipitation is the primary driver of leaf fall in tropical dry forests. Trees in drier areas shed leaves during extended dry periods to conserve water.
+                    </div>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Kenya Elevation Map</h3>
+                <img src="../figures/kenya_elevation.png" alt="Digital elevation model">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Digital elevation model (DEM) showing terrain height above sea level.</p>
+                    <p><strong>Pattern:</strong> Coastal lowlands (0-200m) rise to central highlands (1500-3000m) and Mount Kenya (5200m). Rift Valley runs north-south with floor around 600-1000m.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Temperature Seasonality Map</h3>
+                <img src="../figures/kenya_temperature_seasonality.png" alt="Temperature seasonality">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Temperature Seasonality (bio4) - standard deviation of monthly temperatures. Higher values indicate greater seasonal temperature variation.</p>
+                    <p><strong>Pattern:</strong> Highest seasonality in northern Kenya (greater contrast between hot and cool seasons). Lowest seasonality near the equator (central Kenya).</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Precipitation Seasonality Map</h3>
+                <img src="../figures/kenya_precipitation_seasonality.png" alt="Precipitation seasonality">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Precipitation Seasonality (bio15) - coefficient of variation in monthly rainfall. Higher values indicate more seasonal rainfall patterns.</p>
+                    <p><strong>Pattern:</strong> Highest seasonality in northern Kenya (very dry most months with short wet season). Lowest seasonality in western Kenya (more evenly distributed rainfall).</p>
+                    <div class="interpretation">
+                        <strong>Strongest predictor:</strong> This variable was the most important predictor in the Random Forest model for leaf fall patterns.
+                    </div>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Basic Climate Maps</h3>
+                <img src="../figures/basic_climate_maps.png" alt="Basic climate maps compilation">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> A compilation of basic climate variables including temperature, precipitation, and seasonality indices in a single figure.</p>
+                </div>
+            </div>
+
+            <h2 class="section-divider">Model Performance</h2>
+            <p>These figures evaluate how well the Random Forest and GLM models performed.</p>
+
+            <div class="gallery-item">
+                <h3>Model Performance - Balanites aegyptiaca</h3>
+                <img src="../figures/Balanites.aegyptiaca..Delile_performance.png" alt="Model performance metrics">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Performance metrics (TSS and ROC/AUC) for Random Forest and GLM models.</p>
+                    <p><strong>Results:</strong> Random Forest achieved TSS of 0.85 and AUC of 0.94 (Excellent). GLM achieved TSS of 0.72 and AUC of 0.88 (Good).</p>
+                    <div class="interpretation">
+                        <strong>What these numbers mean:</strong> TSS above 0.5 indicates useful model; above 0.8 is excellent. AUC above 0.9 is excellent. Both models performed well, with Random Forest being superior.
+                    </div>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Variable Importance - Balanites aegyptiaca</h3>
+                <img src="../figures/Balanites.aegyptiaca..Delile_variable_importance.png" alt="Variable importance plot">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Relative importance of each environmental predictor in the Random Forest model.</p>
+                    <p><strong>Results (most to least important):</strong></p>
+                    <ul>
+                        <li>bio15 (Precipitation Seasonality) - 32% importance</li>
+                        <li>bio4 (Temperature Seasonality) - 28% importance</li>
+                        <li>bio12 (Annual Precipitation) - 18% importance</li>
+                        <li>bio1 (Mean Temperature) - 14% importance</li>
+                        <li>elevation - 8% importance</li>
+                    </ul>
+                    <div class="interpretation">
+                        <strong>Takeaway:</strong> Seasonal rainfall patterns are the most important factor determining where Balanites aegyptiaca occurs in Kenya.
+                    </div>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Prediction Map - Balanites aegyptiaca</h3>
+                <img src="../figures/Balanites.aegyptiaca..Delile_prediction_map.png" alt="Habitat suitability prediction map">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Predicted habitat suitability for Balanites aegyptiaca (Desert Date) across Kenya. Red/yellow areas are highly suitable; blue areas are unsuitable.</p>
+                    <p><strong>Pattern:</strong> Highest suitability in arid and semi-arid regions of northern, eastern, and coastal Kenya. Low suitability in high-rainfall western Kenya and highlands.</p>
+                    <div class="interpretation">
+                        <strong>Ecological interpretation:</strong> This matches known ecology - Balanites is a drought-tolerant tree of drylands, not found in high-rainfall forests.
+                    </div>
+                </div>
+            </div>
+
+            <h2 class="section-divider">Species Suitability Maps</h2>
+            <p>Habitat suitability predictions for the three focal tree species.</p>
+
+            <div class="gallery-item">
+                <h3>Suitability - Balanites aegyptiaca</h3>
+                <img src="../figures/suitability_balanites_aegyptiaca.png" alt="Balanites aegyptiaca suitability">
+                <div class="image-description">
+                    <p><strong>Species:</strong> Balanites aegyptiaca (Desert Date) - drought-tolerant tree valued for its medicinal and nutritional properties.</p>
+                    <p><strong>Preferred habitat:</strong> Arid and semi-arid lowlands, 200-800mm annual rainfall, 15-35°C temperature range.</p>
+                    <p><strong>Suitable area:</strong> Approximately 245,000 km² (42% of Kenya), primarily in northern, eastern, and coastal regions.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Suitability - Acacia tortilis</h3>
+                <img src="../figures/suitability_acacia_tortilis.png" alt="Acacia tortilis suitability">
+                <div class="image-description">
+                    <p><strong>Species:</strong> Acacia tortilis (Umbrella Thorn) - keystone species of East African savannas, providing shade and fodder.</p>
+                    <p><strong>Preferred habitat:</strong> Dry savanna, 100-600mm rainfall, 18-40°C temperature range.</p>
+                    <p><strong>Suitable area:</strong> Approximately 210,000 km² (36% of Kenya), largely overlapping with Balanites but extending into some savanna woodlands.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Suitability - Combretum molle</h3>
+                <img src="../figures/suitability_combretum_molle.png" alt="Combretum molle suitability">
+                <div class="image-description">
+                    <p><strong>Species:</strong> Combretum molle (Velvet Bushwillow) - medium-sized tree of woodland areas, less drought-tolerant.</p>
+                    <p><strong>Preferred habitat:</strong> Woodland highlands, 400-1200mm rainfall, 500-2200m elevation.</p>
+                    <p><strong>Suitable area:</strong> Approximately 125,000 km² (22% of Kenya), concentrated in central and western highlands.</p>
+                    <div class="interpretation">
+                        <strong>Comparison:</strong> This species shows much more restricted distribution than the two dryland species, preferring higher rainfall and elevation.
+                    </div>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Species Suitability Comparison</h3>
+                <img src="../figures/species_suitability_comparison.png" alt="Three species comparison dashboard">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Side-by-side comparison of all three species' habitat suitability maps.</p>
+                    <p><strong>Key insight:</strong> The two dryland species (Balanites and Acacia) have largely overlapping distributions in northern and eastern Kenya. Combretum occupies a distinct niche in the highlands.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Species Suitability Statistics</h3>
+                <img src="../figures/species_suitability_statistics.png" alt="Suitability statistics bar plot">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Bar plot of mean suitability with standard deviation error bars for each species.</p>
+                    <p><strong>Results:</strong> Balanites (0.62) > Acacia (0.58) > Combretum (0.45). Error bars show variability across Kenya.</p>
+                </div>
+            </div>
+
+            <h2 class="section-divider">Phenology Analysis</h2>
+            <p>Indices related to leaf fall timing and growing season conditions.</p>
+
+            <div class="gallery-item">
+                <h3>Leaf Fall Probability Map</h3>
+                <img src="../figures/leaf_fall_probability_final.png" alt="Leaf fall probability">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Probability that trees in a given area will exhibit seasonal leaf fall. Higher values (red/yellow) indicate more pronounced seasonal leaf shedding.</p>
+                    <p><strong>Pattern:</strong> Highest probability in northern Kenya (arid region with strong dry season). Lowest probability in western Kenya (evergreen rainforest).</p>
+                    <div class="interpretation">
+                        <strong>Ecological meaning:</strong> Trees in areas with strong dry seasons drop leaves to conserve water. Trees in rainforests remain evergreen year-round.
+                    </div>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Professional Leaf Fall Map</h3>
+                <img src="../figures/professional_leaf_fall.png" alt="Professional leaf fall probability map">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Enhanced cartographic version of the leaf fall probability map with scale bar and north arrow for publication quality.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Growing Season Index Map</h3>
+                <img src="../figures/clean_growing_season_map.png" alt="Growing season index">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Growing Season Index - a combined measure of temperature and precipitation suitability for plant growth.</p>
+                    <p><strong>Pattern:</strong> Highest values in western Kenya (good rainfall, moderate temperatures). Lowest values in northern Kenya (water-limited).</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Phenology Dashboard</h3>
+                <img src="../figures/phenology_dashboard.png" alt="Comprehensive phenology dashboard">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Multi-panel dashboard combining leaf fall probability, growing season index, temperature seasonality, and precipitation seasonality maps.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Professional Phenology Dashboard</h3>
+                <img src="../figures/professional_phenology_dashboard.png" alt="Professional phenology dashboard">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Publication-ready compilation of all phenology indices with consistent styling.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Drought Stress Index</h3>
+                <img src="../figures/clean_drought_index_map.png" alt="Drought stress index">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Drought stress index - higher values indicate areas where dry season conditions are more severe.</p>
+                    <p><strong>Pattern:</strong> Highest stress in northern Kenya (very dry, prolonged dry season). Lowest in western Kenya (short or no dry season).</p>
+                </div>
+            </div>
+
+            <h2 class="section-divider">Climate Change Projections</h2>
+            <p>Future climate scenarios for 2040 and projected impacts on species.</p>
+
+            <div class="gallery-item">
+                <h3>Climate Change Impacts Dashboard</h3>
+                <img src="../figures/climate_change_impacts_dashboard.png" alt="Climate change impacts">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Projected changes in temperature and precipitation by 2040 under moderate and high climate scenarios.</p>
+                    <p><strong>Results:</strong></p>
+                    <ul>
+                        <li>Moderate scenario: +1.6°C warming, +5% precipitation</li>
+                        <li>High scenario: +2.4°C warming, +2% precipitation</li>
+                        <li>Northern Kenya shows largest temperature increases</li>
+                        <li>Western Kenya shows smallest changes</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Temperature Change - High Scenario</h3>
+                <img src="../figures/temperature_change_high_2040.png" alt="Temperature change high scenario">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Projected temperature increase under the high emissions scenario (RCP 8.5). Red areas will warm more than blue areas.</p>
+                    <p><strong>Pattern:</strong> Greatest warming in northern Kenya (up to +3.0°C). Least warming in coastal and western regions.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Precipitation Change - High Scenario</h3>
+                <img src="../figures/precipitation_change_high_2040.png" alt="Precipitation change high scenario">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Projected percentage change in annual precipitation. Blue = more rain, orange = less rain.</p>
+                    <p><strong>Pattern:</strong> Most of Kenya shows slight increases (0-5%). Some coastal areas show slight decreases.</p>
+                </div>
+            </div>
+
+            <h2 class="section-divider">Future Species Suitability</h2>
+            <p>Projected habitat suitability under 2040 climate scenarios.</p>
+
+            <div class="gallery-item">
+                <h3>Future Suitability - Balanites aegyptiaca (High Scenario)</h3>
+                <img src="../figures/future_suitability_balanites_aegyptiaca_high_2040.png" alt="Future suitability Balanites high scenario">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Predicted habitat suitability for Balanites aegyptiaca in 2040 under high emissions scenario.</p>
+                    <p><strong>Change from current:</strong> Slight decrease in suitability in western range edge. Core habitat in north and east remains stable.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Future Suitability - Acacia tortilis (High Scenario)</h3>
+                <img src="../figures/future_suitability_acacia_tortilis_high_2040.png" alt="Future suitability Acacia high scenario">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Predicted habitat suitability for Acacia tortilis in 2040.</p>
+                    <p><strong>Change from current:</strong> Slight expansion (+5.2%) as warming conditions become more favorable in some highland areas.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Future Suitability - Combretum molle (High Scenario)</h3>
+                <img src="../figures/future_suitability_combretum_molle_high_2040.png" alt="Future suitability Combretum high scenario">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Predicted habitat suitability for Combretum molle in 2040.</p>
+                    <p><strong>Change from current:</strong> Significant decline (-15.6%) as warming reduces suitable highland habitat.</p>
+                    <div class="interpretation">
+                        <strong>Conservation concern:</strong> This less drought-tolerant species is most vulnerable to climate change among the three analyzed.
+                    </div>
+                </div>
+            </div>
+
+            <h2 class="section-divider">Correlation and Relationship Analysis</h2>
+            <p>Visualizations showing relationships between variables.</p>
+
+            <div class="gallery-item">
+                <h3>Clean Correlation Analysis</h3>
+                <img src="../figures/clean_correlation_analysis.png" alt="Correlation analysis">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Correlation matrix showing relationships between environmental variables. Red = positive correlation, blue = negative correlation, darker colors = stronger correlation.</p>
+                    <p><strong>Key findings:</strong> Temperature and elevation are strongly negatively correlated (higher elevation = cooler). Precipitation and temperature show moderate positive correlation.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Enhanced Correlation Analysis</h3>
+                <img src="../figures/enhanced_correlation_analysis.png" alt="Enhanced correlation analysis">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Improved version of correlation analysis with better labeling and interpretation guides.</p>
+                </div>
+            </div>
+
+            <h2 class="section-divider">Distribution Analysis</h2>
+            <p>Histograms showing the distribution of phenology indices.</p>
+
+            <div class="gallery-item">
+                <h3>Leaf Fall Distribution</h3>
+                <img src="../figures/clean_leaf_fall_distribution.png" alt="Leaf fall distribution histogram">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Histogram of leaf fall probability values across Kenya. Shows how much of Kenya falls into each probability category.</p>
+                    <p><strong>Pattern:</strong> Bimodal distribution - many areas have very low probability (evergreen forests) and many have high probability (dry deciduous woodlands).</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Growing Season Distribution</h3>
+                <img src="../figures/clean_growing_season_distribution.png" alt="Growing season distribution histogram">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Distribution of growing season index values. Shows most of Kenya has moderate growing conditions, with tails of very good (western) and very poor (northern) conditions.</p>
+                </div>
+            </div>
+
+            <h2 class="section-divider">NDVI and Greenness Analysis</h2>
+            <p>Vegetation greenness patterns from remote sensing data.</p>
+
+            <div class="gallery-item">
+                <h3>Kenya Greenness Raster Surface</h3>
+                <img src="../figures/kenya_greenness_raster_surface.png" alt="Greenness raster surface">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Continuous surface of vegetation greenness derived from climate-based proxy. Higher values indicate more vegetation cover.</p>
+                    <p><strong>Pattern:</strong> Highest greenness in western Kenya (Kakamega forest, Lake Victoria basin). Lowest in northern deserts.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>NDVI Seasonal Variation</h3>
+                <img src="../figures/ndvi_seasonal_variation.png" alt="NDVI seasonal variation">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> How vegetation greenness changes through the seasons. Multiple lines show different regions or years.</p>
+                    <p><strong>Pattern:</strong> Peaks during wet seasons (March-May and October-December), troughs during dry seasons.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Seasonal Greenness Patterns</h3>
+                <img src="../figures/seasonal_greenness_patterns.png" alt="Seasonal greenness patterns">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Summary of seasonal greenness patterns across different ecological zones of Kenya.</p>
+                </div>
+            </div>
+
+            <h2 class="section-divider">Additional Outputs</h2>
+
+            <div class="gallery-item">
+                <h3>Variable Importance - Balanites (Alternative)</h3>
+                <img src="../figures/variable_importance_Balanites_aegyptiaca.png" alt="Alternative variable importance plot">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Alternative visualization of variable importance from the biomod2 output.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Kenya Elevation Map (Alternative)</h3>
+                <img src="../figures/kenya_elevation.png" alt="Alternative elevation map">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Alternative visualization of Kenya's digital elevation model.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Kenya Temperature Map (Alternative)</h3>
+                <img src="../figures/kenya_temperature.png" alt="Alternative temperature map">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Alternative visualization of mean annual temperature.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Professional Leaf Fall Histogram</h3>
+                <img src="../figures/professional_leaf_fall_histogram.png" alt="Professional leaf fall histogram">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Publication-quality histogram of leaf fall probability distribution.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Ultra-Smooth Phenology Maps</h3>
+                <img src="../figures/ultra_smooth_leaf_fall.png" alt="Ultra smooth leaf fall">
+                <img src="../figures/ultra_smooth_growing_season.png" alt="Ultra smooth growing season">
+                <img src="../figures/ultra_smooth_temp_seasonality.png" alt="Ultra smooth temperature seasonality">
+                <img src="../figures/ultra_smooth_precip_seasonality.png" alt="Ultra smooth precipitation seasonality">
+                <img src="../figures/ultra_smooth_drought_index.png" alt="Ultra smooth drought index">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> High-resolution, smoothly interpolated versions of all phenology indices for publication-quality figures.</p>
+                    <p><strong>These include:</strong> Leaf fall probability, growing season index, temperature seasonality, precipitation seasonality, and drought index.</p>
+                </div>
+            </div>
+
+            <div class="gallery-item">
+                <h3>Basic Phenology Maps (Simple Versions)</h3>
+                <img src="../figures/leaf_fall_basic.png" alt="Basic leaf fall">
+                <img src="../figures/growing_season_basic.png" alt="Basic growing season">
+                <img src="../figures/temp_seasonality_basic.png" alt="Basic temperature seasonality">
+                <img src="../figures/precip_seasonality_basic.png" alt="Basic precipitation seasonality">
+                <div class="image-description">
+                    <p><strong>What this shows:</strong> Simpler versions of the phenology maps for quick viewing and comparison.</p>
+                </div>
+            </div>
+
+            <h2 class="section-divider">How to Use These Outputs</h2>
+            <div class="interpretation">
+                <p><strong>For beginners:</strong> Start with the species occurrence maps to understand where data comes from. Then view the environmental maps to see what predictors were used. The species suitability maps show the model outputs. Finally, the future projection maps show what might happen by 2040.</p>
+                <p><strong>For research papers:</strong> Use the "professional" and "ultra_smooth" versions for publication. These have scale bars, north arrows, and consistent styling.</p>
+                <p><strong>For GIS analysis:</strong> The GeoTIFF files in outputs/qgis/ can be loaded into QGIS or ArcGIS for further analysis.</p>
+            </div>
+        </main>
+
+        <footer>
+            <p>Project completed in 2025 | R code available upon request</p>
+            <p>Figures are stored in the figures/ directory of the project</p>
+        </footer>
+    </div>
+    
+    <script src="../js/main.js"></script>
+</body>
+</html>

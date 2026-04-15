@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Acquisition | Kenya Leaf Fall Phenology</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Data Acquisition</h1>
+            <p class="subtitle">Downloading and sourcing environmental and species data</p>
+        </header>
+
+        <nav>
+            <a href="../index.html">Home</a>
+            <a href="overview.html">Overview</a>
+            <a href="packages.html">Packages</a>
+            <a href="data-acquisition.html">Data Acquisition</a>
+            <a href="data-preprocessing.html">Data Preprocessing</a>
+a            <a href="biomod2-modeling.html">biomod2 Modeling</a>
+            <a href="phenology-analysis.html">Phenology Analysis</a>
+            <a href="future-projections.html">Future Projections</a>
+            <a href="results.html">Results</a>
+            <a href="gallery.html">Gallery</a>
+        </nav>
+
+        <main>
+            <section>
+                <h2>Data Sources Overview</h2>
+                <p>This project uses four main categories of data:</p>
+                <ul>
+                    <li><strong>Administrative boundaries</strong> - Kenya country shapefile</li>
+                    <li><strong>Environmental data</strong> - Climate and elevation rasters</li>
+                    <li><strong>Species occurrence data</strong> - GBIF records</li>
+                    <li><strong>Future climate projections</strong> - Simulated scenarios for 2040</li>
+                </ul>
+            </section>
+
+            <section>
+                <h2>1. Kenya Administrative Boundary</h2>
+                <p>Using geodata package to download GADM (Global Administrative Areas) data.</p>
+                <pre><code class="language-r"># Download Kenya boundary shapefile
+library(geodata)
+kenya_boundary <- geodata::gadm("KEN", level = 0, path = "data")
+
+# Check the downloaded object
+class(kenya_boundary)
+# Output: "SpatVector" (terra format)
+
+# Plot to verify
+plot(kenya_boundary, main = "Kenya Boundary")
+
+# Save as shapefile for later use
+terra::writeVector(kenya_boundary, "data/kenya_boundary.shp", overwrite = TRUE)
+
+# Explanation of parameters:
+# country = "KEN" - ISO 3-letter country code for Kenya
+# level = 0 - Administrative level (0 = country, 1 = regions, 2 = districts)
+# path = "data/" - Where to save the downloaded file</code></pre>
+            </section>
+
+            <section>
+                <h2>2. Environmental Data - WorldClim Bioclimatic Variables</h2>
+                <p>WorldClim provides global climate data at multiple resolutions. Bioclimatic variables are derived from monthly temperature and precipitation data to represent biologically meaningful patterns.</p>
+                
+                <h3>What are Bioclimatic Variables?</h3>
+                <p>There are 19 bioclimatic variables (bio1 to bio19) that capture annual trends, seasonality, and extreme environmental factors:</p>
+                <ul>
+                    <li><strong>bio1</strong>: Annual Mean Temperature</li>
+                    <li><strong>bio2</strong>: Mean Diurnal Range (Mean of monthly max temp - min temp)</li>
+                    <li><strong>bio3</strong>: Isothermality (bio2/bio7) × 100</li>
+                    <li><strong>bio4</strong>: Temperature Seasonality (standard deviation × 100)</li>
+                    <li><strong>bio5</strong>: Max Temperature of Warmest Month</li>
+                    <li><strong>bio6</strong>: Min Temperature of Coldest Month</li>
+                    <li><strong>bio7</strong>: Temperature Annual Range (bio5 - bio6)</li>
+                    <li><strong>bio8</strong>: Mean Temperature of Wettest Quarter</li>
+                    <li><strong>bio9</strong>: Mean Temperature of Driest Quarter</li>
+                    <li><strong>bio10</strong>: Mean Temperature of Warmest Quarter</li>
+                    <li><strong>bio11</strong>: Mean Temperature of Coldest Quarter</li>
+                    <li><strong>bio12</strong>: Annual Precipitation</li>
+                    <li><strong>bio13</strong>: Precipitation of Wettest Month</li>
+                    <li><strong>bio14</strong>: Precipitation of Driest Month</li>
+                    <li><strong>bio15</strong>: Precipitation Seasonality (Coefficient of Variation)</li>
+                    <li><strong>bio16</strong>: Precipitation of Wettest Quarter</li>
+                    <li><strong>bio17</strong>: Precipitation of Driest Quarter</li>
+                    <li><strong>bio18</strong>: Precipitation of Warmest Quarter</li>
+                    <li><strong>bio19</strong>: Precipitation of Coldest Quarter</li>
+                </ul>
+
+                <pre><code class="language-r"># Download WorldClim data for Kenya
+kenya_climate <- geodata::worldclim_country(
+    country = "KEN",
+    var = "bio",
+    path = "data/",
+    res = 2.5  # Resolution in arc-minutes (2.5 = ~5km grid)
+)
+
+# Check the downloaded data
+print(kenya_climate)
+# Output: SpatRaster with 19 layers
+
+# View layer names
+names(kenya_climate)
+# Output: "wc2.1_2.5m_bio1", "wc2.1_2.5m_bio2", ...
+
+# Rename for easier access
+names(kenya_climate) <- c(paste0("bio", 1:19))
+
+# Extract values for a specific location (Nairobi)
+nairobi_coords <- data.frame(lon = 36.8219, lat = -1.2921)
+nairobi_climate <- terra::extract(kenya_climate, nairobi_coords)
+print(nairobi_climate)
+# Output: bio1 (annual temp), bio12 (annual precip), etc.</code></pre>
+
+            <section>
+                <h2>3. Elevation Data</h2>
+                <p>Elevation is an important predictor for species distribution as it influences temperature, precipitation, and habitat conditions.</p>
+                <pre><code class="language-r"># Download elevation data for Kenya
+kenya_elevation <- geodata::elevation_country(
+    country = "KEN",
+    path = "data/"
+)
+
+# Check elevation range
+elev_range <- terra::minmax(kenya_elevation)
+print(elev_range)
+# Output shows elevation from sea level (0m) to Mount Kenya (5200m)
+
+# Create elevation zones
+elev_zones <- cut(kenya_elevation, 
+                  breaks = c(0, 500, 1000, 1500, 2000, 3000, 5200),
+                  labels = c("Lowland", "Lower Highland", "Mid Highland", 
+                             "Upper Highland", "Low Montane", "High Montane"))
+
+# Plot elevation with zones
+plot(elev_zones, main = "Kenya Elevation Zones")</code></pre>
+            </section>
+
+            <section>
+                <h2>4. Species Occurrence Data from GBIF</h2>
+                <p>GBIF (Global Biodiversity Information Facility) is the world's largest database of species occurrence records.</p>
+                
+                <h3>Understanding the GBIF Query</h3>
+                <pre><code class="language-r">library(rgbif)
+
+# Define Kenya bounding box
+# Format: "POLYGON((min_lon min_lat, max_lon min_lat, max_lon max_lat, min_lon max_lat, min_lon min_lat))"
+kenya_bbox <- "POLYGON((33.0 -4.7, 42.0 -4.7, 42.0 5.0, 33.0 5.0, 33.0 -4.7))"
+
+# Download species data
+download_species <- function(species_name, limit = 100) {
+    cat("Downloading:", species_name, "\n")
+    
+    occ_data <- rgbif::occ_data(
+        scientificName = species_name,
+        geometry = kenya_bbox,
+        hasCoordinate = TRUE,
+        hasGeospatialIssue = FALSE,
+        limit = limit
+    )
+    
+    if (!is.null(occ_data$data) && nrow(occ_data$data) > 0) {
+        result <- occ_data$data %>%
+            dplyr::select(
+                species = scientificName,
+                x = decimalLongitude,
+                y = decimalLatitude,
+                year = year,
+                basisOfRecord
+            ) %>%
+            dplyr::filter(!is.na(x), !is.na(y))
+        
+        cat("  Found", nrow(result), "records\n")
+        return(result)
+    } else {
+        cat("  No records found\n")
+        return(NULL)
+    }
+}
+
+# Download multiple species
+species_list <- c(
+    "Acacia xanthophloea",
+    "Acacia tortilis",
+    "Balanites aegyptiaca"
+)
+
+all_occurrences <- data.frame()
+for (species in species_list) {
+    result <- download_species(species, limit = 200)
+    if (!is.null(result)) {
+        all_occurrences <- rbind(all_occurrences, result)
+    }
+    Sys.sleep(1)  # Be respectful to the API
+}
+
+cat("Total records downloaded:", nrow(all_occurrences), "\n")
+
+# Data quality check
+quality_check <- all_occurrences %>%
+    group_by(species) %>%
+    summarise(
+        n_records = n(),
+        year_min = min(year, na.rm = TRUE),
+        year_max = max(year, na.rm = TRUE),
+        unique_locations = n_distinct(paste(x, y))
+    )
+
+print(quality_check)</code></pre>
+
+            <section>
+                <h2>5. Creating Dummy Data for Testing</h2>
+                <p>When real data is unavailable (e.g., due to API limits or connectivity issues), create simulated data for testing the workflow.</p>
+                <pre><code class="language-r"># Create synthetic occurrence points based on environmental preferences
+create_dummy_occurrences <- function(n_points = 100, env_stack, species_name) {
+    
+    # Get all valid coordinates from the environmental raster
+    coords <- terra::as.data.frame(env_stack, xy = TRUE, na.rm = TRUE)
+    coords <- coords[, c("x", "y")]
+    
+    # Define environmental preferences (example for a dryland species)
+    # Extract environmental values at all points
+    temp_values <- terra::extract(env_stack$bio1, coords)[,1]  # Temperature
+    precip_values <- terra::extract(env_stack$bio12, coords)[,1]  # Precipitation
+    
+    # Calculate suitability weight for each point
+    # Prefer warmer temperatures (25-30°C) and lower precipitation (300-600mm)
+    temp_weight <- dnorm(temp_values, mean = 27, sd = 5)
+    precip_weight <- dnorm(precip_values, mean = 450, sd = 150)
+    combined_weight <- temp_weight * precip_weight
+    combined_weight[is.na(combined_weight)] <- 0
+    
+    # Sample points based on weights
+    set.seed(123)
+    selected_indices <- sample(1:nrow(coords), n_points, 
+                               prob = combined_weight, replace = TRUE)
+    
+    occurrences <- data.frame(
+        species = species_name,
+        x = coords[selected_indices, 1],
+        y = coords[selected_indices, 2]
+    )
+    
+    cat("Created", nrow(occurrences), "dummy occurrences for", species_name, "\n")
+    return(occurrences)
+}
+
+# Usage example
+if (nrow(real_occurrences) == 0) {
+    dummy_data <- create_dummy_occurrences(150, kenya_env_stack, "Test_Species")
+}</code></pre>
+            </section>
+
+            <section>
+                <h2>Data Directory Structure</h2>
+                <pre><code class="language-r"># Create organized directory structure
+create_data_directories <- function() {
+    dirs <- c(
+        "data/raw",           # Original downloaded data
+        "data/processed",     # Cropped and masked data
+        "data/occurrences",   # Species occurrence data
+        "data/climate",       # Climate data only
+        "data/elevation",     # Elevation data only
+        "outputs/models",     # biomod2 model outputs
+        "outputs/predictions", # Habitat suitability predictions
+        "outputs/qgis",       # GIS files for external software
+        "figures/maps",       # Map visualizations
+        "figures/dashboards"  # Multi-panel visualizations
+    )
+    
+    for (dir in dirs) {
+        if (!dir.exists(dir)) {
+            dir.create(dir, recursive = TRUE)
+            cat("Created:", dir, "\n")
+        }
+    }
+}
+
+create_data_directories()
+
+# Move files to appropriate locations
+file.rename("data/kenya_climate.tif", "data/climate/kenya_climate.tif")
+file.rename("data/kenya_elevation.tif", "data/elevation/kenya_elevation.tif")</code></pre>
+            </section>
+
+            <section>
+                <h2>Common Issues and Solutions</h2>
+                
+                <h3>Issue 1: GBIF Download Fails</h3>
+                <pre><code class="language-r"># Solution: Use tryCatch for error handling
+safe_gbif_download <- function(species, bbox) {
+    result <- tryCatch({
+        occ_data(scientificName = species, geometry = bbox, limit = 100)
+    }, error = function(e) {
+        cat("GBIF error for", species, ":", e$message, "\n")
+        return(NULL)
+    })
+    return(result)
+}</code></pre>
+
+                <h3>Issue 2: WorldClim Download Times Out</h3>
+                <pre><code class="language-r"># Solution: Download manually and load locally
+# 1. Go to https://worldclim.org/data/worldclim21.html
+# 2. Download the 2.5 minute resolution data
+# 3. Extract to data/raw/ folder
+
+# Load local files
+manual_climate <- terra::rast("data/raw/wc2.1_2.5m_bio.tif")
+kenya_climate <- terra::crop(manual_climate, kenya_boundary)</code></pre>
+
+                <h3>Issue 3: Memory Limitations with Large Rasters</h3>
+                <pre><code class="language-r"># Solution: Process in chunks or reduce resolution
+# Set terra to process in chunks
+terra::terraOptions(memfrac = 0.5,  # Use 50% of available RAM
+                    tempdir = "data/temp")  # Use specific temp directory
+
+# Or aggregate to lower resolution
+kenya_climate_lowres <- terra::aggregate(kenya_climate, fact = 2, fun = mean)</code></pre>
+            </section>
+        </main>
+
+        <footer>
+            <p><a href="pages/index.html">Go back to Home</a></p>
+            <p>Project completed in 2025 | R code available upon request</p>
+        </footer>
+    </div>
+    
+    <script src="../js/main.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-r.min.js"></script>
+</body>
+</html>

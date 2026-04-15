@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>R Packages Used | Kenya Leaf Fall Phenology</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>R Packages Used</h1>
+            <p class="subtitle">Detailed explanations of each package and its role in the analysis</p>
+        </header>
+
+        <nav>
+            <a href="../index.html">Home</a>
+            <a href="overview.html">Overview</a>
+            <a href="packages.html">Packages</a>
+            <a href="data-acquisition.html">Data Acquisition</a>
+            <a href="data-preprocessing.html">Data Preprocessing</a>
+            <a href="biomod2-modeling.html">biomod2 Modeling</a>
+            <a href="phenology-analysis.html">Phenology Analysis</a>
+            <a href="future-projections.html">Future Projections</a>
+            <a href="results.html">Results</a>
+            <a href="gallery.html">Gallery</a>
+        </nav>
+
+        <main>
+            <section>
+                <h2>Package List</h2>
+                <pre><code class="language-r"># All packages used in this project
+required_packages <- c(
+    "biomod2",   # Species distribution modeling ensemble
+    "terra",     # Raster data processing
+    "sf",        # Vector data (shapefiles)
+    "dplyr",     # Data manipulation
+    "ggplot2",   # Visualization
+    "viridis",   # Color palettes
+    "ggspatial", # Map annotations (scale bars, north arrows)
+    "cowplot",   # Combining multiple plots
+    "rgbif",     # GBIF species occurrence data
+    "geodata"    # Geographic data download
+)</code></pre>
+            </section>
+
+            <section>
+                <h2>biomod2</h2>
+                <p><strong>Purpose:</strong> Ensemble platform for species distribution modeling</p>
+                <p><strong>Why it's important:</strong> biomod2 allows running multiple modeling algorithms (RF, GLM, GAM, etc.) and combining them into ensemble predictions, which are more robust than single models.</p>
+                <pre><code class="language-r"># Example: Formatting data for biomod2
+biomod_data <- BIOMOD_FormatingData(
+    resp.var = myResp,           # Presence/absence vector
+    expl.var = env_subset_stack, # Environmental predictors
+    resp.xy = myRespXY,          # Coordinates
+    resp.name = "target_species",
+    PA.nb.rep = 2,               # Pseudo-absence replicates
+    PA.nb.absences = 100,        # Number of pseudo-absences
+    PA.strategy = "random"       # Random selection strategy
+)
+
+# Example: Running models
+biomod_model_out <- BIOMOD_Modeling(
+    bm.format = biomod_data,
+    models = c('RF', 'GLM'),     # Random Forest and GLM
+    nb.rep = 2,                   # 2 evaluation runs
+    data.split.perc = 80,         # 80% training, 20% testing
+    var.import = 2                # Variable importance calculation
+)</code></pre>
+
+                <h2>terra</h2>
+                <p><strong>Purpose:</strong> Raster and vector data processing (successor to raster package)</p>
+                <p><strong>Why it's important:</strong> Environmental data comes in raster format (grid cells with values). terra provides fast, memory-efficient tools for cropping, masking, resampling, and analyzing raster data.</p>
+                <pre><code class="language-r"># Example: Basic raster operations with terra
+library(terra)
+
+# Load raster
+climate_data <- rast("data/kenya_climate.tif")
+
+# Crop to Kenya boundary
+kenya_climate <- crop(climate_data, kenya_boundary)
+
+# Mask to exact shape
+kenya_climate <- mask(kenya_climate, kenya_boundary)
+
+# Check properties
+dim(kenya_climate)      # Rows, columns, layers
+res(kenya_climate)      # Resolution
+ext(kenya_climate)      # Extent (xmin, xmax, ymin, ymax)
+
+# Resample to match another raster
+resampled <- resample(raster_a, raster_b, method = "bilinear")</code></pre>
+
+                <h2>sf</h2>
+                <p><strong>Purpose:</strong> Simple Features for vector data processing</p>
+                <p><strong>Why it's important:</strong> sf handles shapefiles, administrative boundaries, and point data. It's the modern standard for vector GIS in R.</p>
+                <pre><code class="language-r"># Example: Working with vector data using sf
+library(sf)
+
+# Load Kenya boundary
+kenya <- st_read("data/kenya_boundary.shp")
+
+# Convert terra raster to sf for ggplot
+kenya_sf <- st_as_sf(kenya_boundary)
+
+# Create point data
+species_points <- st_as_sf(
+    species_data,
+    coords = c("x", "y"),
+    crs = 4326  # WGS84 coordinate system
+)
+
+# Spatial operations
+within_kenya <- st_intersects(species_points, kenya)</code></pre>
+
+                <h2>dplyr</h2>
+                <p><strong>Purpose:</strong> Data manipulation and transformation</p>
+                <p><strong>Why it's important:</strong> dplyr provides intuitive verbs for filtering, selecting, grouping, and summarizing data frames.</p>
+                <pre><code class="language-r"># Example: Data cleaning with dplyr
+library(dplyr)
+
+# Clean species occurrence data
+species_cleaned <- species_data %>%
+    filter(!is.na(decimalLongitude)) %>%      # Remove missing coordinates
+    filter(!is.na(decimalLatitude)) %>%
+    select(species = scientificName,          # Rename columns
+           x = decimalLongitude,
+           y = decimalLatitude) %>%
+    distinct() %>%                             # Remove duplicates
+    group_by(species) %>%                      # Group by species
+    mutate(n_records = n()) %>%                # Count per species
+    ungroup()
+
+# Summary statistics
+species_summary <- species_cleaned %>%
+    group_by(species) %>%
+    summarise(
+        count = n(),
+        lon_min = min(x),
+        lon_max = max(x),
+        lat_min = min(y),
+        lat_max = max(y)
+    ) %>%
+    arrange(desc(count))</code></pre>
+
+                <h2>ggplot2</h2>
+                <p><strong>Purpose:</strong> Data visualization using the Grammar of Graphics</p>
+                <p><strong>Why it's important:</strong> ggplot2 creates publication-quality graphics with a consistent, layered approach.</p>
+                <pre><code class="language-r"># Example: Creating a species occurrence map
+library(ggplot2)
+
+species_map <- ggplot() +
+    # Base layer: Kenya boundary
+    geom_sf(data = kenya_boundary_sf, 
+            fill = "lightblue", alpha = 0.3) +
+    
+    # Second layer: Species points
+    geom_point(data = species_occurrences,
+               aes(x = x, y = y, color = species),
+               size = 2, alpha = 0.7) +
+    
+    # Third layer: Color scale
+    scale_color_viridis_d() +
+    
+    # Fourth layer: Labels
+    labs(title = "Species Occurrences in Kenya",
+         x = "Longitude", y = "Latitude") +
+    
+    # Fifth layer: Theme
+    theme_minimal()
+
+# Save the plot
+ggsave("figures/species_map.png", species_map,
+       width = 10, height = 8, dpi = 300)</code></pre>
+
+                <h2>viridis</h2>
+                <p><strong>Purpose:</strong> Color-blind friendly palettes for visualization</p>
+                <p><strong>Why it's important:</strong> viridis provides perceptually uniform color scales that work well for continuous data and are accessible to color-blind viewers.</p>
+                <pre><code class="language-r"># Available viridis palettes
+# "viridis" - blue-yellow (default)
+# "magma" - purple-yellow
+# "plasma" - purple-orange
+# "inferno" - black-red-yellow
+# "cividis" - blue-yellow (color-blind safe)
+
+# Example usage
+ggplot(data, aes(x, y, fill = value)) +
+    geom_raster() +
+    scale_fill_viridis_c(option = "plasma", name = "Suitability")
+
+# Discrete colors for categories
+ggplot(data, aes(x, y, color = species)) +
+    geom_point() +
+    scale_color_viridis_d(option = "viridis")</code></pre>
+
+                <h2>ggspatial</h2>
+                <p><strong>Purpose:</strong> Map annotations (scale bars and north arrows)</p>
+                <p><strong>Why it's important:</strong> Professional maps require scale bars and north arrows for spatial reference.</p>
+                <pre><code class="language-r">library(ggspatial)
+
+# Add cartographic elements to map
+professional_map <- ggplot() +
+    geom_sf(data = kenya_boundary_sf) +
+    
+    # Scale bar
+    annotation_scale(
+        location = "bl",           # Bottom left
+        width_hint = 0.3,          # 30% of map width
+        style = "bar"              # Bar style
+    ) +
+    
+    # North arrow
+    annotation_north_arrow(
+        location = "tr",           # Top right
+        which_north = "true",      # True north
+        style = north_arrow_fancy_orienteering()
+    ) +
+    
+    theme_minimal()</code></pre>
+
+                <h2>rgbif</h2>
+                <p><strong>Purpose:</strong> Interface to GBIF (Global Biodiversity Information Facility)</p>
+                <p><strong>Why it's important:</strong> rgbif allows programmatic download of species occurrence data directly from GBIF's database of millions of records.</p>
+                <pre><code class="language-r">library(rgbif)
+
+# Download species data for Kenya
+occ_data <- occ_data(
+    scientificName = "Acacia xanthophloea",
+    geometry = "POLYGON((33 -4.7, 42 -4.7, 42 5, 33 5, 33 -4.7))",
+    hasCoordinate = TRUE,
+    limit = 500
+)
+
+# Extract coordinates
+occurrences <- occ_data$data %>%
+    select(species = scientificName,
+           x = decimalLongitude,
+           y = decimalLatitude) %>%
+    na.omit()</code></pre>
+
+                <h2>geodata</h2>
+                <p><strong>Purpose:</strong> Download geographic and climatic data</p>
+                <p><strong>Why it's important:</strong> geodata provides one-line functions to download GADM boundaries, WorldClim climate data, and elevation data.</p>
+                <pre><code class="language-r">library(geodata)
+
+# Download country boundary
+kenya <- gadm(country = "KEN", level = 0, path = "data/")
+
+# Download WorldClim bioclimatic variables
+kenya_climate <- worldclim_country(
+    country = "KEN",
+    var = "bio",
+    path = "data/",
+    res = 2.5  # Resolution in minutes
+)
+
+# Download elevation data
+kenya_elevation <- elevation_country(
+    country = "KEN",
+    path = "data/"
+)</code></pre>
+            </section>
+
+            <section>
+                <h2>Installation Guide for Beginners</h2>
+                <pre><code class="language-r"># Install all packages at once
+packages_to_install <- c(
+    "biomod2", "terra", "sf", "dplyr", "ggplot2",
+    "viridis", "ggspatial", "cowplot", "rgbif", "geodata"
+)
+
+# Install from CRAN
+install.packages(packages_to_install)
+
+# Note: biomod2 may require additional dependencies
+# If biomod2 fails, try:
+if (!require(biomod2)) {
+    install.packages("biomod2", dependencies = TRUE)
+}
+
+# Load all packages
+lapply(packages_to_install, library, character.only = TRUE)
+
+# Verify installation
+cat("Packages successfully loaded:\n")
+print(.packages())</code></pre>
+            </section>
+        </main>
+
+        <footer>
+            <p><a href="pages/index.html">Go back to Home</a></p>
+            <p>Project completed in 2025 | R code available upon request</p>
+        </footer>
+    </div>
+    
+    <script src="../js/main.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-r.min.js"></script>
+</body>
+</html>

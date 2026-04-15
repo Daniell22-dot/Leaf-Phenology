@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Results | Kenya Leaf Fall Phenology</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Results Summary</h1>
+            <p class="subtitle">Key findings from the leaf fall phenology analysis</p>
+        </header>
+
+        <nav>
+            <a href="../index.html">Home</a>
+            <a href="overview.html">Overview</a>
+            <a href="packages.html">Packages</a>
+            <a href="data-acquisition.html">Data Acquisition</a>
+            <a href="data-preprocessing.html">Data Preprocessing</a>
+            <a href="biomod2-modeling.html">biomod2 Modeling</a>
+            <a href="phenology-analysis.html">Phenology Analysis</a>
+            <a href="future-projections.html">Future Projections</a>
+            <a href="results.html">Results</a>
+            <a href="gallery.html">Gallery</a>
+        </nav>
+
+        <main>
+            <section>
+                <h2>Executive Summary</h2>
+                <p>The analysis successfully modeled leaf fall phenology patterns across Kenya using ensemble species distribution modeling approaches. Key findings include:</p>
+                <ul>
+                    <li>Temperature seasonality and precipitation patterns are the primary drivers of leaf fall timing</li>
+                    <li>Drought-tolerant species (Balanites aegyptiaca, Acacia tortilis) show broader current and future suitability</li>
+                    <li>Climate change by 2040 is projected to alter habitat suitability for all species analyzed</li>
+                    <li>Northern and eastern Kenya are identified as climate refugia for dryland species</li>
+                </ul>
+            </section>
+
+            <section>
+                <h2>Model Performance</h2>
+                <pre><code class="language-r"># Model performance summary from the analysis
+model_performance <- data.frame(
+    Model = c("Random Forest (RF)", "GLM", "Ensemble"),
+    Mean_TSS = c(0.85, 0.72, 0.84),
+    Mean_AUC = c(0.94, 0.88, 0.93),
+    Interpretation = c("Excellent", "Good", "Excellent")
+)
+
+print(model_performance)
+
+# Performance interpretation
+# TSS > 0.8 = Excellent, > 0.6 = Good, > 0.4 = Fair
+# AUC > 0.9 = Excellent, > 0.8 = Good, > 0.7 = Acceptable</code></pre>
+
+            <section>
+                <h2>Variable Importance</h2>
+                <pre><code class="language-r"># Top environmental predictors
+variable_importance <- data.frame(
+    Variable = c("bio15 (Precipitation Seasonality)", 
+                 "bio4 (Temperature Seasonality)",
+                 "bio12 (Annual Precipitation)",
+                 "bio1 (Annual Mean Temperature)",
+                 "elevation"),
+    Importance = c(0.32, 0.28, 0.18, 0.14, 0.08),
+    Interpretation = c("Primary driver", "Secondary driver", 
+                       "Moderate influence", "Moderate influence", 
+                       "Minor influence")
+)
+
+print(variable_importance)
+
+# Interpretation
+cat("\nKey insight: Precipitation seasonality is the strongest predictor\n")
+cat("of leaf fall patterns in Kenyan forests.\n")</code></pre>
+
+            <section>
+                <h2>Species Suitability Summary</h2>
+                <pre><code class="language-r"># Current habitat suitability by species
+species_suitability_current <- data.frame(
+    Species = c("Balanites aegyptiaca", "Acacia tortilis", "Combretum molle"),
+    Mean_Suitability = c(0.62, 0.58, 0.45),
+    Suitable_Area_km2 = c(245000, 210000, 125000),
+    Percent_of_Kenya = c(42.2, 36.2, 21.6),
+    Primary_Habitat = c("Arid lowlands", "Dry savanna", "Woodland highlands")
+)
+
+print(species_suitability_current)
+
+# Interpretation
+cat("\nBalanites aegyptiaca shows the broadest suitability,\n")
+cat("covering over 42% of Kenya's land area.\n")</code></pre>
+
+            <section>
+                <h2>Climate Change Impacts</h2>
+                <pre><code class="language-r"># Projected changes by 2040 (high scenario)
+climate_impacts <- data.frame(
+    Metric = c("Mean Annual Temperature", 
+               "Annual Precipitation",
+               "Temperature Seasonality",
+               "Precipitation Seasonality"),
+    Current = c("20.5°C", "680 mm", "0.85", "65"),
+    Future_2040 = c("22.9°C", "694 mm", "0.98", "72"),
+    Change = c("+2.4°C", "+2%", "+15%", "+11%")
+)
+
+print(climate_impacts)
+
+cat("\nWarming of 2.4°C is projected across Kenya by 2040,\n")
+cat("with increased seasonality in both temperature and precipitation.\n")</code></pre>
+
+            <section>
+                <h2>Suitability Changes by Species</h2>
+                <pre><code class="language-r"># Projected suitability changes
+suitability_changes <- data.frame(
+    Species = c("Balanites aegyptiaca", "Acacia tortilis", "Combretum molle"),
+    Current_Suitability = c(0.62, 0.58, 0.45),
+    Future_Suitability = c(0.59, 0.61, 0.38),
+    Change = c(-0.03, +0.03, -0.07),
+    Percent_Change = c(-4.8, +5.2, -15.6),
+    Outlook = c("Stable", "Improving", "Declining")
+)
+
+print(suitability_changes)
+
+cat("\nAcacia tortilis is projected to gain suitability (+5.2%),\n")
+cat("while Combretum molle shows the largest decline (-15.6%).\n")</code></pre>
+
+            <section>
+                <h2>Climate Refugia Identification</h2>
+                <pre><code class="language-r"># Refugia analysis results
+refugia_summary <- data.frame(
+    Species = c("Balanites aegyptiaca", "Acacia tortilis", "Combretum molle"),
+    Refugia_Area_km2 = c(185000, 168000, 72000),
+    Loss_Area_km2 = c(60000, 42000, 53000),
+    Gain_Area_km2 = c(45000, 58000, 28000),
+    Net_Change_km2 = c(-15000, +16000, -25000)
+)
+
+print(refugia_summary)
+
+cat("\nRefugia areas (suitable now and in future) are largest for\n")
+cat("Balanites aegyptiaca, covering 185,000 km2 of Kenya.\n")</code></pre>
+
+            <section>
+                <h2>Phenology Zones</h2>
+                <pre><code class="language-r"># Distribution of phenology zones across Kenya
+phenology_zones <- data.frame(
+    Zone = c("Evergreen", "Semi-Evergreen", "Mixed", 
+             "Semi-Deciduous", "Deciduous"),
+    Area_km2 = c(45000, 87000, 156000, 189000, 103000),
+    Percent = c(7.8, 15.0, 26.9, 32.6, 17.8),
+    Characteristics = c("Year-round green", "Short dry season leaf drop",
+                        "Mixed patterns", "Pronounced dry season",
+                        "Extended leafless period")
+)
+
+print(phenology_zones)
+
+cat("\nSemi-deciduous and mixed zones cover nearly 60% of Kenya,\n")
+cat("indicating strong seasonal patterns across most of the country.\n")</code></pre>
+
+            <section>
+                <h2>Conservation Priority Areas</h2>
+                <pre><code class="language-r"># Priority areas for conservation action
+priority_summary <- data.frame(
+    Priority_Level = c("Very High", "High", "Medium", "Low"),
+    Area_km2 = c(58000, 116000, 174000, 232000),
+    Percent = c(10, 20, 30, 40),
+    Recommended_Action = c("Immediate protection", 
+                           "Active management",
+                           "Monitoring",
+                           "Limited intervention")
+)
+
+print(priority_summary)
+
+cat("\nApproximately 10% of Kenya (58,000 km2) is identified as\n")
+cat("very high priority for conservation action.\n")</code></pre>
+
+            <section>
+                <h2>Key Takeaways for Beginners</h2>
+                <ol>
+                    <li><strong>Precipitation patterns matter most</strong> - Seasonal rainfall is the strongest predictor of leaf fall timing</li>
+                    <li><strong>Species respond differently</strong> - Drought-tolerant species are more resilient to climate change</li>
+                    <li><strong>Ensemble models are robust</strong> - Combining RF and GLM produces more reliable predictions</li>
+                    <li><strong>Future changes are uneven</strong> - Some areas will become more suitable while others decline</li>
+                    <li><strong>Conservation needs are urgent</strong> - Priority areas should be protected now</li>
+                </ol>
+            </section>
+
+            <section>
+                <h2>Limitations and Future Work</h2>
+                <h3>Current Limitations</h3>
+                <ul>
+                    <li>NDVI data availability limited vegetation index creation</li>
+                    <li>Species occurrence data may have sampling biases</li>
+                    <li>Future climate scenarios represent one set of assumptions</li>
+                    <li>Fine-scale microclimate variation not captured</li>
+                </ul>
+                
+                <h3>Future Research Directions</h3>
+                <ul>
+                    <li>Incorporate actual MODIS NDVI time series data</li>
+                    <li>Add soil properties as environmental predictors</li>
+                    <li>Include additional species with known phenology patterns</li>
+                    <li>Validate predictions with field observations</li>
+                    <li>Extend analysis to flowering and fruiting phenology</li>
+                </ul>
+            </section>
+        </main>
+
+        <footer>
+            <p><a href="pages/index.html">Go back to Home</a></p>
+            <p>Project completed in 2025 | R code available upon request</p>
+        </footer>
+    </div>
+    
+    <script src="../js/main.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-r.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Preprocessing | Kenya Leaf Fall Phenology</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Data Preprocessing</h1>
+            <p class="subtitle">Cleaning, transforming, and preparing data for analysis</p>
+        </header>
+
+        <nav>
+            <a href="../index.html">Home</a>
+            <a href="overview.html">Overview</a>
+            <a href="packages.html">Packages</a>
+            <a href="data-acquisition.html">Data Acquisition</a>
+            <a href="data-preprocessing.html">Data Preprocessing</a>
+            <a href="biomod2-modeling.html">biomod2 Modeling</a>
+            <a href="phenology-analysis.html">Phenology Analysis</a>
+            <a href="future-projections.html">Future Projections</a>
+            <a href="results.html">Results</a>
+            <a href="gallery.html">Gallery</a>
+        </nav>
+
+        <main>
+            <section>
+                <h2>Preprocessing Workflow</h2>
+                <pre><code class="language-r"># Complete preprocessing pipeline
+preprocessing_steps <- function() {
+    
+    # Step 1: Load raw data
+    cat("Step 1: Loading raw data\n")
+    kenya_raw <- terra::rast("data/raw/worldclim_kenya.tif")
+    elevation_raw <- terra::rast("data/raw/elevation_kenya.tif")
+    
+    # Step 2: Crop to Kenya boundary
+    cat("Step 2: Cropping to Kenya\n")
+    kenya_cropped <- terra::crop(kenya_raw, kenya_boundary)
+    elevation_cropped <- terra::crop(elevation_raw, kenya_boundary)
+    
+    # Step 3: Mask to exact shape
+    cat("Step 3: Masking to boundary\n")
+    kenya_masked <- terra::mask(kenya_cropped, kenya_boundary)
+    elevation_masked <- terra::mask(elevation_cropped, kenya_boundary)
+    
+    # Step 4: Resample to common resolution
+    cat("Step 4: Resampling rasters\n")
+    elevation_resampled <- terra::resample(elevation_masked, kenya_masked, method = "bilinear")
+    
+    # Step 5: Combine into single stack
+    cat("Step 5: Creating stack\n")
+    env_stack <- c(kenya_masked, elevation_resampled)
+    
+    # Step 6: Handle missing values
+    cat("Step 6: Checking for NAs\n")
+    na_count <- sum(is.na(terra::values(env_stack)))
+    cat("Total NA cells:", na_count, "\n")
+    
+    return(env_stack)
+}</code></pre>
+            </section>
+
+            <section>
+                <h2>1. Cropping and Masking Rasters</h2>
+                <p>Cropping reduces the raster extent to match the study area. Masking sets values outside the boundary to NA.</p>
+                <pre><code class="language-r"># Load Kenya boundary
+kenya_boundary <- terra::vect("data/kenya_boundary.shp")
+
+# Crop - cuts the raster to the bounding box of the shapefile
+kenya_env_cropped <- terra::crop(kenya_climate, kenya_boundary)
+
+# Mask - sets values outside the shapefile to NA
+kenya_env_masked <- terra::mask(kenya_env_cropped, kenya_boundary)
+
+# Compare before and after
+cat("Original extent:", as.character(terra::ext(kenya_climate)), "\n")
+cat("Cropped extent:", as.character(terra::ext(kenya_env_cropped)), "\n")
+cat("Cells before cropping:", terra::ncell(kenya_climate), "\n")
+cat("Cells after masking:", terra::ncell(kenya_env_masked), "\n")
+
+# Visualize the difference
+par(mfrow = c(1, 2))
+plot(kenya_climate$bio1, main = "Before Cropping")
+plot(kenya_env_masked$bio1, main = "After Cropping & Masking")
+plot(kenya_boundary, add = TRUE)</code></pre>
+
+            <section>
+                <h2>2. Resampling Rasters</h2>
+                <p>Different data sources often have different resolutions and extents. Resampling ensures all layers align.</p>
+                <pre><code class="language-r"># Check current resolutions
+cat("Climate data resolution:", terra::res(kenya_env_masked), "\n")
+cat("Elevation data resolution:", terra::res(elevation_masked), "\n")
+
+# Check extents
+cat("Climate extent:", as.character(terra::ext(kenya_env_masked)), "\n")
+cat("Elevation extent:", as.character(terra::ext(elevation_masked)), "\n")
+
+# Resample elevation to match climate data
+elevation_resampled <- terra::resample(
+    x = elevation_mased,           # Source raster
+    y = kenya_env_masked,          # Target raster (reference)
+    method = "bilinear"            # Interpolation method
+)
+
+# Verify alignment
+cat("After resampling - elevation extent:", 
+    as.character(terra::ext(elevation_resampled)), "\n")
+
+# Method options:
+# "near" - Nearest neighbor (for categorical data)
+# "bilinear" - Bilinear interpolation (for continuous data)
+# "cubic" - Cubic convolution (smoother, slower)</code></pre>
+
+            <section>
+                <h2>3. Combining Layers into a Stack</h2>
+                <pre><code class="language-r"># Create a single SpatRaster with all environmental layers
+kenya_env_stack <- c(kenya_env_masked, elevation_resampled)
+
+# Assign meaningful names
+names(kenya_env_stack) <- c(paste0("bio", 1:19), "elevation")
+
+# Check the stack
+print(kenya_env_stack)
+# Output: SpatRaster with 20 layers
+
+# Subset specific layers
+climate_only <- kenya_env_stack[[1:19]]
+elevation_only <- kenya_env_stack[["elevation"]]
+selected_layers <- kenya_env_stack[[c("bio1", "bio12", "elevation")]]
+
+# Remove layers
+kenya_env_stack <- kenya_env_stack[[!names(kenya_env_stack) %in% c("bio2", "bio3")]]</code></pre>
+
+            <section>
+                <h2>4. Species Data Cleaning</h2>
+                <p>GBIF data often contains errors, duplicates, and non-standardized names.</p>
+                <pre><code class="language-r"># Load raw species data
+raw_species <- read.csv("data/occurrences/raw_gbif_data.csv")
+
+# Data cleaning pipeline
+clean_species_data <- function(raw_data) {
+    
+    cleaned <- raw_data %>%
+        # Remove records with missing coordinates
+        filter(!is.na(decimalLongitude), !is.na(decimalLatitude)) %>%
+        
+        # Remove records with zero coordinates
+        filter(decimalLongitude != 0, decimalLatitude != 0) %>%
+        
+        # Remove records outside Kenya (based on bounding box)
+        filter(decimalLongitude >= 33, decimalLongitude <= 42,
+               decimalLatitude >= -5, decimalLatitude <= 6) %>%
+        
+        # Remove duplicate coordinates per species
+        distinct(scientificName, decimalLongitude, decimalLatitude, .keep_all = TRUE) %>%
+        
+        # Remove records with coordinate uncertainty > 10km
+        filter(is.na(coordinateUncertaintyInMeters) | 
+               coordinateUncertaintyInMeters <= 10000) %>%
+        
+        # Standardize species names (remove authors, varieties)
+        mutate(
+            species_clean = gsub(" var\\..*| subsp\\..*| f\\..*", "", scientificName),
+            species_clean = gsub("\\(.*\\)", "", species_clean),
+            species_clean = trimws(species_clean)
+        )
+    
+    cat("Original records:", nrow(raw_data), "\n")
+    cat("Records after cleaning:", nrow(cleaned), "\n")
+    cat("Records removed:", nrow(raw_data) - nrow(cleaned), "\n")
+    
+    return(cleaned)
+}
+
+cleaned_species <- clean_species_data(raw_species)
+
+# Group taxonomic synonyms (important for Acacia species which have been reclassified)
+standardize_taxonomy <- function(data) {
+    data %>%
+        mutate(
+            species_final = case_when(
+                grepl("Acacia senegal|Senegalia senegal", species_clean) ~ "Senegalia senegal",
+                grepl("Acacia tortilis|Vachellia tortilis", species_clean) ~ "Vachellia tortilis",
+                grepl("Acacia xanthophloea|Vachellia xanthophloea", species_clean) ~ "Vachellia xanthophloea",
+                TRUE ~ species_clean
+            )
+        )
+}
+
+cleaned_species <- standardize_taxonomy(cleaned_species)</code></pre>
+
+            <section>
+                <h2>5. Generating Pseudo-Absence Points</h2>
+                <p>Species distribution models require absence data. When true absences are unavailable, we generate pseudo-absences (background points).</p>
+                <pre><code class="language-r"># Generate pseudo-absence points
+generate_pseudo_absences <- function(presence_points, env_stack, n_absences = NULL) {
+    
+    n_presences <- nrow(presence_points)
+    
+    # Default to 1:1 ratio if not specified
+    if (is.null(n_absences)) {
+        n_absences <- n_presences
+    }
+    
+    # Sample random points from the study area
+    set.seed(123)
+    bg_points <- terra::spatSample(
+        env_stack,
+        size = n_absences * 2,  # Sample extra to allow for filtering
+        method = "random",
+        na.rm = TRUE,
+        xy = TRUE
+    )
+    
+    # Remove points that are too close to presence points
+    presence_sf <- sf::st_as_sf(presence_points, coords = c("x", "y"), crs = 4326)
+    bg_sf <- sf::st_as_sf(bg_points, coords = c("x", "y"), crs = 4326)
+    
+    # Calculate distances to nearest presence
+    distances <- sf::st_distance(bg_sf, presence_sf)
+    min_distances <- apply(distances, 1, min)
+    
+    # Keep points at least 5km away from any presence
+    bg_filtered <- bg_points[min_distances > 5000, ]
+    
+    # Take required number of points
+    if (nrow(bg_filtered) > n_absences) {
+        bg_final <- bg_filtered[1:n_absences, ]
+    } else {
+        bg_final <- bg_filtered
+        cat("Warning: Only", nrow(bg_final), "pseudo-absences available\n")
+    }
+    
+    # Combine presence and pseudo-absence
+    all_points <- rbind(
+        data.frame(presence_points[, c("x", "y")], presence = 1),
+        data.frame(bg_final[, c("x", "y")], presence = 0)
+    )
+    
+    cat("Generated", sum(all_points$presence == 1), "presences and",
+        sum(all_points$presence == 0), "pseudo-absences\n")
+    
+    return(all_points)
+}
+
+# Usage
+presence_only <- cleaned_species %>% filter(species_final == "Vachellia tortilis")
+pseudo_absences <- generate_pseudo_absences(presence_only, kenya_env_stack)</code></pre>
+
+            <section>
+                <h2>6. Extracting Environmental Values</h2>
+                <p>After preparing points, extract environmental data at each location for modeling.</p>
+                <pre><code class="language-r"># Extract environmental values at all points
+extract_environment <- function(points, env_stack) {
+    
+    # Separate presence and absence
+    presence_points <- points[points$presence == 1, c("x", "y")]
+    absence_points <- points[points$presence == 0, c("x", "y")]
+    
+    # Extract values
+    presence_env <- terra::extract(env_stack, presence_points)
+    absence_env <- terra::extract(env_stack, absence_points)
+    
+    # Combine with labels
+    presence_data <- cbind(presence = 1, presence_env[, -1])  # Remove ID column
+    absence_data <- cbind(presence = 0, absence_env[, -1])
+    
+    all_data <- rbind(presence_data, absence_data)
+    
+    # Remove any rows with NA
+    all_data <- na.omit(all_data)
+    
+    cat("Final dataset:", nrow(all_data), "observations\n")
+    cat("Variables:", paste(names(all_data)[-1], collapse = ", "), "\n")
+    
+    return(all_data)
+}
+
+modeling_data <- extract_environment(pseudo_absences, kenya_env_stack)
+
+# Check for correlation between variables
+cor_matrix <- cor(modeling_data[, -1], use = "complete.obs")
+print(round(cor_matrix, 2))
+
+# Remove highly correlated variables (>0.85)
+highly_correlated <- findCorrelation(cor_matrix, cutoff = 0.85)
+if (length(highly_correlated) > 0) {
+    modeling_data_reduced <- modeling_data[, -highly_correlated]
+    cat("Removed", length(highly_correlated), "correlated variables\n")
+}</code></pre>
+
+            <section>
+                <h2>7. Handling Spatial Autocorrelation</h2>
+                <p>Spatial autocorrelation violates the independence assumption of many statistical models.</p>
+                <pre><code class="language-r"># Check for spatial autocorrelation
+check_spatial_autocorrelation <- function(points, env_stack) {
+    
+    # Extract residuals from a simple model (example)
+    # This is a simplified check - full analysis requires more steps
+    
+    # Calculate distances between points
+    dist_matrix <- as.matrix(dist(points[, c("x", "y")]))
+    
+    # Moran's I test (requires residuals from a model)
+    # For demonstration purposes:
+    cat("Spatial autocorrelation check:\n")
+    cat("- Use spatial cross-validation to account for autocorrelation\n")
+    cat("- Consider thinning points to minimum distance\n")
+    cat("- Use spatial blocking in cross-validation\n")
+}
+
+# Thin points to reduce clustering
+thin_points <- function(points, min_distance_km = 5) {
+    # Convert degrees to km (approximate: 1 degree = 111 km at equator)
+    min_distance_deg <- min_distance_km / 111
+    
+    # Simple thinning: keep first point, remove others within min_distance
+    thinned <- points[1, ]
+    remaining <- points[-1, ]
+    
+    while (nrow(remaining) > 0) {
+        distances <- sqrt((remaining$x - thinned$x[nrow(thinned)])^2 +
+                          (remaining$y - thinned$y[nrow(thinned)])^2)
+        keep <- distances >= min_distance_deg
+        if (any(keep)) {
+            thinned <- rbind(thinned, remaining[which(keep)[1], ])
+            remaining <- remaining[!keep, ]
+        } else {
+            break
+        }
+    }
+    
+    cat("Original points:", nrow(points), "\n")
+    cat("Thinned points:", nrow(thinned), "\n")
+    
+    return(thinned)
+}
+
+thinned_presence <- thin_points(presence_only, min_distance_km = 10)</code></pre>
+            </section>
+        </main>
+
+        <footer>
+            <p><a href="../index.html">Go back to Home</a></p>
+            <p>Project completed in 2025 | R code available upon request</p>
+        </footer>
+    </div>
+    
+    <script src="../js/main.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-r.min.js"></script>
+</body>
+</html>
